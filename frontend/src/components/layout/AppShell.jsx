@@ -85,9 +85,9 @@ export function AppShell({
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try {
       const saved = Number(localStorage.getItem('ycp_sidebar_width'));
-      return saved >= MIN_WIDTH && saved <= MAX_WIDTH ? saved : 252;
+      return saved >= MIN_WIDTH && saved <= MAX_WIDTH ? saved : 264;
     } catch {
-      return 252;
+      return 264;
     }
   });
 
@@ -168,12 +168,12 @@ export function AppShell({
       <aside
         style={{ width: collapsed ? COLLAPSED_WIDTH : sidebarWidth }}
         className={cn(
-          'hidden lg:flex flex-col justify-between shrink-0 bg-stone/90 border-r border-charcoal/[0.07] py-4 px-3 sticky top-0 h-screen relative select-none',
+          'hidden lg:flex flex-col justify-between shrink-0 bg-stone/90 border-r border-charcoal/[0.07] py-4 px-3 sticky top-0 h-screen select-none',
           !isDragging && 'transition-[width] duration-200 ease-out'
         )}
       >
         {/* Top Section: Brand + Collapse + Notifications + Nav */}
-        <div className="space-y-4 overflow-y-auto overflow-x-hidden pr-0.5">
+        <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto overflow-x-hidden pr-0.5">
           <div className={cn('flex items-center', collapsed ? 'flex-col gap-2.5' : 'justify-between px-1')}>
             <Link to="/" title="YCP EduVision" className="shrink-0">
               <Logo compact={collapsed} />
@@ -258,12 +258,12 @@ export function AppShell({
             to="/settings"
             title={collapsed ? 'Profile & Settings' : undefined}
             className={cn(
-              'flex items-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition font-medium',
+              'flex items-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition font-medium whitespace-nowrap',
               collapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2 text-sm'
             )}
           >
             <Settings className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Profile &amp; Settings</span>}
+            {!collapsed && <span className="truncate">Profile &amp; Settings</span>}
           </Link>
           <button
             onClick={handleLogout}
