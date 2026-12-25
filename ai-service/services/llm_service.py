@@ -194,3 +194,162 @@ async def evaluate_answer_with_llm(
         }
 
     return _failed_response(provider, f"Unsupported LLM_PROVIDER: '{provider}'.")
+
+
+async def analyze_assignment_with_llm(
+    assignment_title: str,
+    instructions: str,
+    max_marks: int,
+    expected_outcomes: List[str],
+    rubric_criteria: List[dict],
+    extracted_text: str,
+    ocr_quality_score: Optional[float] = None,
+    handwriting_classification: Optional[str] = None,
+    http_client: Optional[httpx.AsyncClient] = None,
+) -> dict:
+    """
+    Analyses a complete assignment submission against instructions, expected outcomes,
+    and rubric criteria. Returns advisory marks and feedback for mandatory teacher review.
+    """
+    provider = os.getenv("LLM_PROVIDER", "demo").strip().lower()
+    api_key = os.getenv("LLM_API_KEY", "").strip()
+
+    default_base_url = (
+        "https://api.groq.com/openai/v1" if provider == "groq" else "https://api.openai.com/v1"
+    )
+    default_model = "llama-3.3-70b-versatile" if provider == "groq" else "gpt-4o-mini"
+    model = os.getenv("LLM_MODEL", default_model).strip() or default_model
+    base_url = (os.getenv("LLM_BASE_URL", default_base_url).strip() or default_base_url).rstrip("/")
+
+    def _fail(label: str, msg: str):
+        return {
+            "provider": label,
+            "suggested_marks": None,
+            "criterion_scores": [],
+            "strengths": [],
+            "weaknesses": [],
+            "missing_concepts": [],
+            "feedback": None,
+            "limitations": None,
+            "ocr_quality_note": None,
+            "status": "FAILED",
+            "error_message": msg,
+            "is_demo_mode": False,
+        }
+
+    if provider in OPENAI_COMPATIBLE_PROVIDERS:
+        label = f"{provider}:{model}"
+        if not api_key:
+            return _fail(label, f"LLM_API_KEY is missing for provider '{provider}'.")
+
+        system_prompt = (
+            "You are an AI academic teaching assistant helping a teacher evaluate a handwritten student assignment. "
+            "Your evaluation is strictly ADVISORY — never claim to be a final grade. "
+            "Never invent content not present in the extracted text. "
+            "Do not penalize handwriting quality or spelling unless explicitly included in the rubric criteria. "
+            "If OCR quality is low or incomplete, explicitly state that limitation. "
+            "Return strict valid JSON with keys: "
+            "suggested_marks (number, 0 to max_marks), "
+            "criterion_scores (array of {criterion, max_points, suggested_points, comment}), "
+            "strengths (string[]), weaknesses (string[]), missing_concepts (string[]), "
+            "feedback (string), limitations (string), ocr_quality_note (string)."
+        )
+        user_prompt = json.dumps(
+            {
+                "assignment_title": assignment_title,
+                "instructions": instructions,
+                "max_marks": max_marks,
+                "expected_outcomes": expected_outcomes,
+                "rubric_criteria": rubric_criteria,
+                "ocr_quality_score": ocr_quality_score,
+                "handwriting_classification": handwriting_classification,
+                "extracted_student_submission": extracted_text,
+            }
+        )
+
+        try:
+            async def _post(client: httpx.AsyncClient):
+                return await client.post(
+                    f"{base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model,
+                        "response_format": {"type": "json_object"},
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                        "temperature": 0.2,
+                    },
+                )
+
+            if http_client is not None:
+                resp = await _post(http_client)
+            else:
+                async with httpx.AsyncClient(timeout=40.0) as client:
+                    resp = await _post(client)
+
+            if resp.status_code in (401, 403):
+                return _fail(label, f"LLM authentication failed ({resp.status_code}). Verify LLM_API_KEY.")
+            if resp.status_code == 404:
+                return _fail(label, f"Model '{model}' or endpoint not found on {provider} (404).")
+            if resp.status_code == 429:
+                return _fail(label, "LLM provider rate limit exceeded (429). Please retry shortly.")
+            if resp.status_code >= 400:
+                return _fail(label, f"LLM provider returned error status {resp.status_code}.")
+
+            content = resp.json()["choices"][0]["message"]["content"]
+            parsed = json.loads(content)
+            suggested = max(0.0, min(float(parsed.get("suggested_marks", 0)), float(max_marks)))
+
+            return {
+                "provider": label,
+                "suggested_marks": suggested,
+                "criterion_scores": parsed.get("criterion_scores", []),
+                "strengths": parsed.get("strengths", []),
+                "weaknesses": parsed.get("weaknesses", []),
+                "missing_concepts": parsed.get("missing_concepts", []),
+                "feedback": parsed.get("feedback", ""),
+                "limitations": parsed.get("limitations", "AI suggestion based on OCR text; teacher must inspect original scan."),
+                "ocr_quality_note": parsed.get("ocr_quality_note", f"OCR quality score: {ocr_quality_score}"),
+                "status": "COMPLETED",
+                "error_message": None,
+                "is_demo_mode": False,
+            }
+        except httpx.TimeoutException:
+            return _fail(label, f"LLM request to {provider} timed out.")
+        except httpx.RequestError as exc:
+            return _fail(label, f"Network error contacting {provider}: {exc.__class__.__name__}")
+        except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError):
+            return _fail(label, "LLM returned an invalid or unexpected JSON response.")
+
+    if provider == "demo":
+        criterion_scores = [
+            {
+                "criterion": r.get("criterion", "Criterion"),
+                "max_points": r.get("max_points", 0),
+                "suggested_points": round(float(r.get("max_points", 0)) * 0.8, 1),
+                "comment": "[DEMO MODE] Partial match based on extracted text.",
+            }
+            for r in rubric_criteria
+        ]
+        suggested = round(sum(c["suggested_points"] for c in criterion_scores), 1) if criterion_scores else round(max_marks * 0.75, 1)
+        return {
+            "provider": "demo-llm",
+            "suggested_marks": min(suggested, float(max_marks)),
+            "criterion_scores": criterion_scores,
+            "strengths": ["Addresses assignment topic", "Logical explanation flow"],
+            "weaknesses": ["Could include additional worked examples"],
+            "missing_concepts": expected_outcomes[:1] if expected_outcomes else [],
+            "feedback": "[DEMO MODE] Advisory evaluation only. Teacher inspection and grading required.",
+            "limitations": "Generated in demo mode without live LLM inference.",
+            "ocr_quality_note": f"OCR quality score: {ocr_quality_score}",
+            "status": "COMPLETED",
+            "error_message": None,
+            "is_demo_mode": True,
+        }
+
+    return _fail(provider, f"Unsupported LLM_PROVIDER: '{provider}'.")

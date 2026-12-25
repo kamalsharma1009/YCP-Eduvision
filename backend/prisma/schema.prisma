@@ -96,6 +96,8 @@ model User {
   announcements       Announcement[]       @relation("AnnouncementAuthor")
   answerSubmissions   AnswerSubmission[]   @relation("StudentAnswerSubmissions")
   teacherReviews      TeacherReview[]      @relation("TeacherReviewAuthor")
+  assignmentSubmissions AssignmentSubmission[] @relation("StudentAssignmentSubmissions")
+  teacherEvaluations    TeacherEvaluation[]    @relation("TeacherEvaluationAuthor")
   codeSubmissions     CodeSubmission[]     @relation("StudentCodeSubmissions")
   marketplaceListings MarketplaceListing[] @relation("ListingSeller")
   wishlistItems       WishlistItem[]
@@ -173,6 +175,7 @@ model TeacherProfile {
   subjects    Subject[]    @relation("SubjectTeacher")
   classes     Class[]      @relation("ClassTeacher")
   assessments Assessment[]
+  assignments Assignment[]
   codingExams CodingExam[]
 
   @@index([departmentId])
@@ -213,6 +216,7 @@ model Subject {
   classes        Class[]
   enrollments    Enrollment[]
   assessments    Assessment[]
+  assignments    Assignment[]
   codingExams    CodingExam[]
 
   @@index([courseId])
@@ -639,4 +643,213 @@ model AuditLog {
   @@index([actorId])
   @@index([entityType])
   @@index([createdAt])
+}
+
+// ==========================================
+// MODULE 2B: ASSIGNMENT SUBMISSION & AI-ASSISTED EVALUATION
+// ==========================================
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AssignmentSubmissionStatus {
+  NOT_SUBMITTED
+  SUBMITTED
+  PROCESSING
+  HANDWRITING_REVIEW_REQUIRED
+  OCR_COMPLETED
+  AI_ANALYSIS_COMPLETED
+  PENDING_TEACHER_REVIEW
+  TEACHER_REVIEWED
+  PUBLISHED_RESULT
+  REJECTED
+  RESUBMISSION_REQUESTED
+  LATE_SUBMISSION
+  PROCESSING_FAILED
+}
+
+enum HandwritingClassification {
+  HANDWRITING_LIKELY
+  PRINTED_OR_TYPED
+  MIXED_CONTENT
+  UNCERTAIN_NEEDS_TEACHER
+  EMPTY_OR_UNREADABLE
+}
+
+enum AIActionTaken {
+  ACCEPTED
+  MODIFIED
+  IGNORED
+}
+
+model Assignment {
+  id                  String           @id @default(cuid())
+  title               String
+  description         String?
+  instructions        String
+  subjectId           String
+  teacherProfileId    String
+  targetClassIds      String[]         @default([])
+  maxMarks            Int
+  dueDate             DateTime
+  allowLateSubmission Boolean          @default(true)
+  submissionFormat    String           @default("Handwritten scan (PDF, JPG, PNG)")
+  expectedOutcomes    String[]         @default([])
+  status              AssignmentStatus @default(DRAFT)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  subject        Subject                     @relation(fields: [subjectId], references: [id])
+  teacherProfile TeacherProfile              @relation(fields: [teacherProfileId], references: [id])
+  attachments    AssignmentAttachment[]
+  rubricCriteria AssignmentRubricCriterion[]
+  submissions    AssignmentSubmission[]
+
+  @@index([subjectId])
+  @@index([teacherProfileId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model AssignmentAttachment {
+  id            String   @id @default(cuid())
+  assignmentId  String
+  fileUrl       String
+  fileName      String
+  mimeType      String
+  fileSizeBytes Int
+  createdAt     DateTime @default(now())
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId])
+}
+
+model AssignmentRubricCriterion {
+  id           String   @id @default(cuid())
+  assignmentId String
+  criterion    String
+  maxPoints    Int
+  description  String?
+  createdAt    DateTime @default(now())
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId])
+}
+
+model AssignmentSubmission {
+  id            String                     @id @default(cuid())
+  assignmentId  String
+  studentId     String
+  status        AssignmentSubmissionStatus @default(SUBMITTED)
+  isLate        Boolean                    @default(false)
+  attemptNumber Int                        @default(1)
+  submittedAt   DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+
+  assignment              Assignment              @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student                 User                    @relation("StudentAssignmentSubmissions", fields: [studentId], references: [id])
+  files                   SubmissionFile[]
+  ocrResult               AssignmentOCRResult?
+  handwritingVerification HandwritingVerification?
+  aiSuggestion            AIEvaluationSuggestion?
+  teacherEvaluation       TeacherEvaluation?
+
+  @@index([assignmentId])
+  @@index([studentId])
+  @@index([status])
+}
+
+model SubmissionFile {
+  id            String   @id @default(cuid())
+  submissionId  String
+  pageNumber    Int      @default(1)
+  fileUrl       String
+  fileName      String
+  mimeType      String
+  fileSizeBytes Int
+  fileHash      String?
+  createdAt     DateTime @default(now())
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+}
+
+model AssignmentOCRResult {
+  id                 String   @id @default(cuid())
+  submissionId       String   @unique
+  provider           String
+  extractedText      String?
+  pageTexts          Json?
+  qualityScore       Float?
+  unreadableSections String[] @default([])
+  status             String   @default("COMPLETED")
+  errorMessage       String?
+  isDemoMode         Boolean  @default(false)
+  processedAt        DateTime @default(now())
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model HandwritingVerification {
+  id                   String                    @id @default(cuid())
+  submissionId         String                    @unique
+  classification       HandwritingClassification
+  confidence           Float?
+  isEmptyPage          Boolean                   @default(false)
+  isUnreadable         Boolean                   @default(false)
+  hasExtractableText   Boolean                   @default(true)
+  orientationCorrected Boolean                   @default(false)
+  notes                String?
+  details              Json?
+  verifiedAt           DateTime                  @default(now())
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model AIEvaluationSuggestion {
+  id              String   @id @default(cuid())
+  submissionId    String   @unique
+  provider        String
+  suggestedMarks  Float?
+  maxMarks        Int
+  criterionScores Json?
+  strengths       String[] @default([])
+  weaknesses      String[] @default([])
+  missingConcepts String[] @default([])
+  feedback        String?
+  limitations     String?
+  ocrQualityNote  String?
+  status          String   @default("COMPLETED")
+  errorMessage    String?
+  isDemoMode      Boolean  @default(false)
+  evaluatedAt     DateTime @default(now())
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model TeacherEvaluation {
+  id              String        @id @default(cuid())
+  submissionId    String        @unique
+  reviewerId      String
+  awardedMarks    Float
+  criterionScores Json?
+  feedback        String?
+  privateNotes    String?
+  aiAction        AIActionTaken @default(MODIFIED)
+  decision        String        @default("EVALUATED")
+  isPublished     Boolean       @default(false)
+  auditHistory    Json?
+  reviewedAt      DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User                 @relation("TeacherEvaluationAuthor", fields: [reviewerId], references: [id])
+
+  @@index([reviewerId])
 }

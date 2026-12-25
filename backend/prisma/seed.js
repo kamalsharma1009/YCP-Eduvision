@@ -416,7 +416,39 @@ async function main() {
     });
   }
 
-  // 10. Notification
+  // 10. Sample Assignment (Module 2B)
+  const existingAssignments = await prisma.assignment.count();
+  if (existingAssignments === 0) {
+    await prisma.assignment.create({
+      data: {
+        title: 'CS301 Assignment 1 — Asymptotic Analysis & Divide-and-Conquer',
+        description: 'Solve recurrence relations by hand and derive worst-case complexities for binary search and merge sort.',
+        instructions:
+          'Write neat step-by-step derivations on ruled paper. Include: (1) Master Theorem / recursion tree for T(n) = 2T(n/2) + n, (2) Binary Search recurrence derivation, and (3) Space vs. time trade-off comparison. Scan or photograph all pages clearly as PDF, JPG, or PNG.',
+        subjectId: dsaSubject.id,
+        teacherProfileId: teacherUser.teacherProfile.id,
+        maxMarks: 20,
+        dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+        allowLateSubmission: true,
+        submissionFormat: 'Handwritten scan (PDF, JPG, PNG)',
+        expectedOutcomes: [
+          'Recurrence relation formulation',
+          'Master theorem or recursion tree proof',
+          'O(log n) vs O(n log n) justification',
+        ],
+        status: 'PUBLISHED',
+        rubricCriteria: {
+          create: [
+            { criterion: 'Recurrence formulation & base cases', maxPoints: 6, description: 'Correct mathematical setup' },
+            { criterion: 'Step-by-step complexity derivation', maxPoints: 8, description: 'Clear proof and tight bounds' },
+            { criterion: 'Trade-off analysis & clarity', maxPoints: 6, description: 'Comparison and examples' },
+          ],
+        },
+      },
+    });
+  }
+
+  // 11. Notification
   const existingNotifs = await prisma.notification.count();
   if (existingNotifs === 0) {
     await prisma.notification.create({

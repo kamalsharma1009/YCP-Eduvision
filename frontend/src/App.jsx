@@ -20,6 +20,8 @@ import { AnnouncementsPage } from './pages/student/AnnouncementsPage';
 
 import { EvaluationHistoryPage } from './pages/evaluation/EvaluationHistoryPage';
 import { EvaluationDetailPage } from './pages/evaluation/EvaluationDetailPage';
+import { StudentAssignmentsPage } from './pages/assignments/StudentAssignmentsPage';
+import { AssignmentDetailPage } from './pages/assignments/AssignmentDetailPage';
 
 import { CodingExamListPage } from './pages/coding/CodingExamListPage';
 import { MarketplaceHomePage } from './pages/marketplace/MarketplaceHomePage';
@@ -39,6 +41,15 @@ const CodingExamEditorPage = lazy(() =>
 );
 const TeacherReviewPanelPage = lazy(() =>
   import('./pages/teacher/TeacherReviewPanelPage').then((m) => ({ default: m.TeacherReviewPanelPage }))
+);
+const TeacherAssignmentsPage = lazy(() =>
+  import('./pages/teacher/TeacherAssignmentsPage').then((m) => ({ default: m.TeacherAssignmentsPage }))
+);
+const TeacherAssignmentCreatePage = lazy(() =>
+  import('./pages/teacher/TeacherAssignmentCreatePage').then((m) => ({ default: m.TeacherAssignmentCreatePage }))
+);
+const TeacherEvaluationWorkspacePage = lazy(() =>
+  import('./pages/teacher/TeacherEvaluationWorkspacePage').then((m) => ({ default: m.TeacherEvaluationWorkspacePage }))
 );
 const TeacherCodingExamsPage = lazy(() =>
   import('./pages/teacher/TeacherCodingExamsPage').then((m) => ({ default: m.TeacherCodingExamsPage }))
@@ -118,7 +129,25 @@ export function App() {
                       }
                     />
 
-                    {/* Evaluations */}
+                    {/* Assignments (Primary Workflow) */}
+                    <Route
+                      path="/assignments"
+                      element={
+                        <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                          <StudentAssignmentsPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/assignments/:id"
+                      element={
+                        <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                          <AssignmentDetailPage />
+                        </ProtectedRoute>
+                      }
+                    />
+
+                    {/* Legacy Evaluations */}
                     <Route
                       path="/evaluations"
                       element={
@@ -194,6 +223,30 @@ export function App() {
                       element={
                         <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
                           <ClassesAndSubjects />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/teacher/assignments"
+                      element={
+                        <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+                          <TeacherAssignmentsPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/teacher/assignments/new"
+                      element={
+                        <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+                          <TeacherAssignmentCreatePage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/teacher/assignments/review"
+                      element={
+                        <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+                          <TeacherEvaluationWorkspacePage />
                         </ProtectedRoute>
                       }
                     />

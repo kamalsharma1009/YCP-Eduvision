@@ -166,9 +166,9 @@ export function StudentDashboard() {
           </p>
         </div>
         <div className="flex items-center gap-2.5">
-          <Link to="/evaluations">
+          <Link to="/assignments">
             <Button variant="outline" size="md" className="rounded-full">
-              <Sparkles className="h-4 w-4 text-amber-600" /> AI Answer Eval
+              <Sparkles className="h-4 w-4 text-amber-600" /> Assignments
             </Button>
           </Link>
           <Link to="/coding">
@@ -284,14 +284,14 @@ export function StudentDashboard() {
 
       {/* Quick Access Row: Evaluations, Coding, Marketplace, Announcements */}
       <section className="grid sm:grid-cols-3 gap-4">
-        <Link to="/evaluations" className="rounded-3xl bg-lavender/60 border border-charcoal/[0.07] p-5 hover:bg-lavender/80 transition">
+        <Link to="/assignments" className="rounded-3xl bg-lavender/60 border border-charcoal/[0.07] p-5 hover:bg-lavender/80 transition">
           <FileCheck2 className="h-6 w-6 mb-3" />
-          <h3 className="font-serif text-lg font-semibold">Handwritten Eval</h3>
+          <h3 className="font-serif text-lg font-semibold">Handwritten Assignments</h3>
           <p className="text-xs text-charcoal/75 mt-1">
-            {data?.recentEvaluations?.length || 0} recent submissions &amp; AI feedback
+            Upload scanned pages &amp; view teacher feedback
           </p>
           <span className="inline-flex items-center gap-1 text-xs font-semibold mt-3">
-            Submit Answer <ArrowRight className="h-3.5 w-3.5" />
+            Open Assignments <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 

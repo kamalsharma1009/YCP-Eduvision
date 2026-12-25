@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.routes.js';
 import collegeRoutes from './routes/college.routes.js';
 import evaluationRoutes from './routes/evaluation.routes.js';
+import assignmentRoutes from './routes/assignment.routes.js';
 import codingRoutes from './routes/coding.routes.js';
 import marketplaceRoutes from './routes/marketplace.routes.js';
 import adminRoutes from './routes/admin.routes.js';
@@ -44,6 +45,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/college', collegeRoutes);
 app.use('/api/evaluations', evaluationRoutes);
+app.use('/api/assignments', assignmentRoutes);
 app.use('/api/coding', codingRoutes);
 app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api', adminRoutes);

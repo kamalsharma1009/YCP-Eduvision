@@ -76,9 +76,14 @@ export function TeacherDashboard() {
           <p className="text-sm text-muted mt-1">Manage your classes, review AI-assisted answer sheets, and publish coding exams.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/teacher/assessments/new">
+          <Link to="/teacher/assignments/new">
             <Button variant="outline" size="sm">
-              <Plus className="h-4 w-4" /> New Assessment
+              <Plus className="h-4 w-4" /> New Assignment
+            </Button>
+          </Link>
+          <Link to="/teacher/assignments/review">
+            <Button variant="outline" size="sm">
+              <FileCheck2 className="h-4 w-4" /> Review Submissions
             </Button>
           </Link>
           <Link to="/teacher/coding-exams">

@@ -15,7 +15,8 @@ def test_health():
     assert resp.json()["status"] == "ok"
 
 
-def test_ocr_demo_mode():
+def test_ocr_demo_mode(monkeypatch):
+    monkeypatch.setenv("OCR_PROVIDER", "demo")
     resp = client.post(
         "/ocr/extract",
         headers=HEADERS,
@@ -131,3 +132,59 @@ def test_groq_error_handling(monkeypatch):
         res = asyncio.run(_run())
         assert res["status"] == "FAILED"
         assert expected_text in res["error_message"].lower()
+
+
+def test_assignment_process_multipage_and_blank_detection(monkeypatch):
+    import io
+    from PIL import Image
+
+    monkeypatch.setenv("OCR_PROVIDER", "demo")
+
+    # Create a real non-empty image (with dark strokes) and a blank white image
+    img1 = Image.new("RGB", (400, 400), color="white")
+    for y in range(60, 220, 4):
+        for x in range(50, 320):
+            img1.putpixel((x, y), (20, 20, 20))
+    buf1 = io.BytesIO()
+    img1.save(buf1, format="PNG")
+
+    blank = Image.new("RGB", (400, 400), color="white")
+    buf2 = io.BytesIO()
+    blank.save(buf2, format="PNG")
+
+    resp = client.post(
+        "/assignments/process",
+        headers=HEADERS,
+        files=[
+            ("files", ("page1.png", buf1.getvalue(), "image/png")),
+            ("files", ("page2_blank.png", buf2.getvalue(), "image/png")),
+        ],
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ocr"]["status"] == "COMPLETED"
+    assert len(data["ocr"]["page_texts"]) == 2
+    assert data["handwriting"]["is_empty_page"] is True
+    assert data["handwriting"]["has_extractable_text"] is True
+
+
+def test_assignment_analyze_demo(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "demo")
+    resp = client.post(
+        "/assignments/analyze",
+        headers=HEADERS,
+        json={
+            "assignment_title": "CS301 Assignment 1",
+            "instructions": "Derive binary search complexity",
+            "max_marks": 20,
+            "expected_outcomes": ["O(log n)"],
+            "rubric_criteria": [{"criterion": "Complexity", "max_points": 10, "description": ""}],
+            "extracted_text": "Binary search halves the array in O(log n).",
+            "ocr_quality_score": 0.88,
+            "handwriting_classification": "HANDWRITING_LIKELY",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "COMPLETED"
+    assert data["suggested_marks"] <= 20
