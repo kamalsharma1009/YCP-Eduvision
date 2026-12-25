@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ycp_eduvision_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ycp_admin
+      POSTGRES_PASSWORD: ycp_dev_password_change_me
+      POSTGRES_DB: ycp_eduvision
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

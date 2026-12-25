@@ -1,0 +1,642 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum SubmissionStatus {
+  UPLOADED
+  OCR_PROCESSING
+  OCR_COMPLETED
+  OCR_FAILED
+  AI_EVALUATING
+  AI_COMPLETED
+  AI_FAILED
+  REVIEWED
+  PUBLISHED
+}
+
+enum ReviewDecision {
+  APPROVED
+  MODIFIED
+  REJECTED
+}
+
+enum CodingLanguage {
+  C
+  CPP
+  JAVA
+  PYTHON
+}
+
+enum CodeSubmissionStatus {
+  PENDING
+  RUNNING
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT_EXCEEDED
+  COMPILATION_ERROR
+  RUNTIME_ERROR
+  SYSTEM_ERROR
+}
+
+enum ListingCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum ListingStatus {
+  ACTIVE
+  RESERVED
+  SOLD
+  REMOVED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  ACTION_TAKEN
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  fullName     String
+  role         Role          @default(STUDENT)
+  status       AccountStatus @default(ACTIVE)
+  avatarUrl    String?
+  phone        String?
+  resetToken   String?
+  resetTokenExpiry DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  studentProfile      StudentProfile?
+  teacherProfile      TeacherProfile?
+  refreshTokens       RefreshToken[]
+  announcements       Announcement[]       @relation("AnnouncementAuthor")
+  answerSubmissions   AnswerSubmission[]   @relation("StudentAnswerSubmissions")
+  teacherReviews      TeacherReview[]      @relation("TeacherReviewAuthor")
+  codeSubmissions     CodeSubmission[]     @relation("StudentCodeSubmissions")
+  marketplaceListings MarketplaceListing[] @relation("ListingSeller")
+  wishlistItems       WishlistItem[]
+  listingReports      MarketplaceReport[]  @relation("ReportAuthor")
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+
+  @@index([role])
+  @@index([status])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  headName    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  courses  Course[]
+  students StudentProfile[]
+  teachers TeacherProfile[]
+  classes  Class[]
+}
+
+model StudentProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  rollNumber     String   @unique
+  departmentId   String
+  semester       Int      @default(1)
+  batchYear      Int
+  cgpa           Float    @default(0.0)
+  points         Int      @default(100)
+  badgesCount    Int      @default(0)
+  certificatesCount Int   @default(0)
+  attendancePct  Float    @default(100.0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department  Department   @relation(fields: [departmentId], references: [id])
+  enrollments Enrollment[]
+
+  @@index([departmentId])
+}
+
+model TeacherProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  employeeId   String   @unique
+  departmentId String
+  designation  String   @default("Assistant Professor")
+  specialization String?
+  officeRoom   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department  Department   @relation(fields: [departmentId], references: [id])
+  subjects    Subject[]    @relation("SubjectTeacher")
+  classes     Class[]      @relation("ClassTeacher")
+  assessments Assessment[]
+  codingExams CodingExam[]
+
+  @@index([departmentId])
+}
+
+model Course {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  title        String
+  description  String?
+  credits      Int      @default(4)
+  departmentId String
+  semester     Int      @default(1)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id])
+  subjects   Subject[]
+
+  @@index([departmentId])
+}
+
+model Subject {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  name             String
+  description      String?
+  category         String   @default("Core")
+  colorTag         String   @default("mint")
+  courseId         String
+  teacherProfileId String?
+  totalModules     Int      @default(5)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  course         Course          @relation(fields: [courseId], references: [id])
+  teacherProfile TeacherProfile? @relation("SubjectTeacher", fields: [teacherProfileId], references: [id])
+  classes        Class[]
+  enrollments    Enrollment[]
+  assessments    Assessment[]
+  codingExams    CodingExam[]
+
+  @@index([courseId])
+  @@index([teacherProfileId])
+}
+
+model Class {
+  id               String   @id @default(cuid())
+  title            String
+  room             String?
+  scheduleText     String
+  startsAt         DateTime
+  endsAt           DateTime
+  topic            String?
+  attendanceReady  Boolean  @default(true)
+  departmentId     String
+  subjectId        String
+  teacherProfileId String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  department     Department     @relation(fields: [departmentId], references: [id])
+  subject        Subject        @relation(fields: [subjectId], references: [id])
+  teacherProfile TeacherProfile @relation("ClassTeacher", fields: [teacherProfileId], references: [id])
+
+  @@index([subjectId])
+  @@index([teacherProfileId])
+  @@index([startsAt])
+}
+
+model Enrollment {
+  id               String   @id @default(cuid())
+  studentProfileId String
+  subjectId        String
+  progressPct      Int      @default(0)
+  completedModules Int      @default(0)
+  attendancePct    Float    @default(100.0)
+  grade            String?
+  enrolledAt       DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  subject        Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([studentProfileId, subjectId])
+  @@index([subjectId])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  category    String   @default("General")
+  targetRole  Role?
+  pinned      Boolean  @default(false)
+  authorId    String
+  publishedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  author User @relation("AnnouncementAuthor", fields: [authorId], references: [id])
+
+  @@index([publishedAt])
+  @@index([targetRole])
+}
+
+// ==========================================
+// MODULE 2: AI HANDWRITTEN ANSWER EVALUATION
+// ==========================================
+
+model Assessment {
+  id               String   @id @default(cuid())
+  title            String
+  description      String?
+  subjectId        String
+  teacherProfileId String
+  totalMarks       Int
+  dueDate          DateTime?
+  resultsPublished Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  subject        Subject         @relation(fields: [subjectId], references: [id])
+  teacherProfile TeacherProfile  @relation(fields: [teacherProfileId], references: [id])
+  questions      Question[]
+  submissions    AnswerSubmission[]
+
+  @@index([subjectId])
+  @@index([teacherProfileId])
+}
+
+model Question {
+  id             String   @id @default(cuid())
+  assessmentId   String
+  questionNumber Int      @default(1)
+  prompt         String
+  maxMarks       Int
+  importantConcepts String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  assessment      Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  referenceAnswer ReferenceAnswer?
+  rubrics         Rubric[]
+  submissions     AnswerSubmission[]
+
+  @@index([assessmentId])
+}
+
+model ReferenceAnswer {
+  id          String   @id @default(cuid())
+  questionId  String   @unique
+  answerText  String
+  keyPoints   String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model Rubric {
+  id          String   @id @default(cuid())
+  questionId  String
+  criterion   String
+  maxPoints   Int
+  description String?
+  createdAt   DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model AnswerSubmission {
+  id           String           @id @default(cuid())
+  assessmentId String
+  questionId   String
+  studentId    String
+  fileUrl      String
+  fileName     String
+  mimeType     String
+  fileSizeBytes Int
+  status       SubmissionStatus @default(UPLOADED)
+  isDemoMode   Boolean          @default(false)
+  submittedAt  DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  assessment    Assessment     @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  question      Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  student       User           @relation("StudentAnswerSubmissions", fields: [studentId], references: [id])
+  ocrResult     OCRResult?
+  aiEvaluation  AIEvaluation?
+  teacherReview TeacherReview?
+
+  @@index([assessmentId])
+  @@index([studentId])
+  @@index([status])
+}
+
+model OCRResult {
+  id            String   @id @default(cuid())
+  submissionId  String   @unique
+  provider      String
+  extractedText String?
+  confidence    Float?
+  status        String   @default("COMPLETED")
+  errorMessage  String?
+  isDemoMode    Boolean  @default(false)
+  processedAt   DateTime @default(now())
+
+  submission AnswerSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model AIEvaluation {
+  id              String   @id @default(cuid())
+  submissionId    String   @unique
+  provider        String
+  suggestedMarks  Float?
+  maxMarks        Int
+  conceptCoverage Float?
+  coveredConcepts String[] @default([])
+  missingConcepts String[] @default([])
+  factualMistakes String[] @default([])
+  relevanceScore  Float?
+  strengths       String[] @default([])
+  feedback        String?
+  status          String   @default("COMPLETED")
+  errorMessage    String?
+  isDemoMode      Boolean  @default(false)
+  evaluatedAt     DateTime @default(now())
+
+  submission AnswerSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model TeacherReview {
+  id            String         @id @default(cuid())
+  submissionId  String         @unique
+  reviewerId    String
+  decision      ReviewDecision
+  finalMarks    Float
+  comments      String?
+  isPublished   Boolean        @default(false)
+  reviewedAt    DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  submission AnswerSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User             @relation("TeacherReviewAuthor", fields: [reviewerId], references: [id])
+
+  @@index([reviewerId])
+}
+
+// ==========================================
+// MODULE 3: ONLINE CODING EXAMINATION
+// ==========================================
+
+model CodingExam {
+  id               String           @id @default(cuid())
+  title            String
+  description      String?
+  instructions     String?
+  subjectId        String
+  teacherProfileId String
+  durationMinutes  Int              @default(60)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  allowedLanguages CodingLanguage[] @default([C, CPP, JAVA, PYTHON])
+  isPublished      Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  subject        Subject          @relation(fields: [subjectId], references: [id])
+  teacherProfile TeacherProfile   @relation(fields: [teacherProfileId], references: [id])
+  questions      CodingQuestion[]
+  submissions    CodeSubmission[]
+
+  @@index([subjectId])
+  @@index([teacherProfileId])
+}
+
+model CodingQuestion {
+  id           String   @id @default(cuid())
+  examId       String
+  title        String
+  description  String
+  inputFormat  String
+  outputFormat String
+  constraints  String
+  sampleInput  String
+  sampleOutput String
+  marks        Int      @default(20)
+  timeLimitSec Float    @default(2.0)
+  memoryLimitKb Int     @default(262144)
+  starterCode  Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  exam        CodingExam       @relation(fields: [examId], references: [id], onDelete: Cascade)
+  testCases   TestCase[]
+  submissions CodeSubmission[]
+
+  @@index([examId])
+}
+
+model TestCase {
+  id             String   @id @default(cuid())
+  questionId     String
+  input          String
+  expectedOutput String
+  isHidden       Boolean  @default(true)
+  weight         Int      @default(1)
+  createdAt      DateTime @default(now())
+
+  question         CodingQuestion    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  executionResults ExecutionResult[]
+
+  @@index([questionId])
+}
+
+model CodeSubmission {
+  id              String               @id @default(cuid())
+  examId          String
+  questionId      String
+  studentId       String
+  language        CodingLanguage
+  sourceCode      String
+  status          CodeSubmissionStatus @default(PENDING)
+  score           Float                @default(0)
+  maxScore        Int                  @default(0)
+  passedCount     Int                  @default(0)
+  totalCount      Int                  @default(0)
+  compileOutput   String?
+  isDemoMode      Boolean              @default(false)
+  submittedAt     DateTime             @default(now())
+
+  exam             CodingExam        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question         CodingQuestion    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  student          User              @relation("StudentCodeSubmissions", fields: [studentId], references: [id])
+  executionResults ExecutionResult[]
+
+  @@index([examId])
+  @@index([questionId])
+  @@index([studentId])
+}
+
+model ExecutionResult {
+  id            String   @id @default(cuid())
+  submissionId  String
+  testCaseId    String
+  passed        Boolean
+  status        String
+  actualOutput  String?
+  stderr        String?
+  timeSec       Float?
+  memoryKb      Int?
+  createdAt     DateTime @default(now())
+
+  submission CodeSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  testCase   TestCase       @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+}
+
+// ==========================================
+// MODULE 4: STUDENT MARKETPLACE
+// ==========================================
+
+model MarketplaceCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  icon        String?
+  createdAt   DateTime @default(now())
+
+  listings MarketplaceListing[]
+}
+
+model MarketplaceListing {
+  id             String           @id @default(cuid())
+  title          String
+  description    String
+  price          Float
+  condition      ListingCondition @default(GOOD)
+  status         ListingStatus    @default(ACTIVE)
+  imageUrls      String[]         @default([])
+  categoryId     String
+  sellerId       String
+  campusLocation String?
+  contactNote    String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  category      MarketplaceCategory @relation(fields: [categoryId], references: [id])
+  seller        User                @relation("ListingSeller", fields: [sellerId], references: [id])
+  wishlistItems WishlistItem[]
+  reports       MarketplaceReport[]
+
+  @@index([categoryId])
+  @@index([sellerId])
+  @@index([status])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([userId])
+}
+
+model MarketplaceReport {
+  id         String       @id @default(cuid())
+  listingId  String
+  reporterId String
+  reason     String
+  details    String?
+  status     ReportStatus @default(OPEN)
+  adminNotes String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  listing  MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reporter User               @relation("ReportAuthor", fields: [reporterId], references: [id])
+
+  @@index([listingId])
+  @@index([status])
+}
+
+// ==========================================
+// GLOBAL: NOTIFICATIONS & AUDIT LOGS
+// ==========================================
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("INFO")
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType])
+  @@index([createdAt])
+}

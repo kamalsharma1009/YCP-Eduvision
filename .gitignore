@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Environment & Secrets (NEVER commit real .env files)
+.env
+.env.local
+.env.*.local
+backend/.env
+ai-service/.env
+frontend/.env
+
+# Build outputs & uploads
+frontend/dist/
+backend/uploads/
+*.log
+.DS_Store
