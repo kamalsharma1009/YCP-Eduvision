@@ -5,7 +5,6 @@ import { useAuth } from '../../lib/auth';
 import { Logo } from '../../components/layout/Logo';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
-import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { useToast } from '../../components/ui/Toast';
 
 export function LoginPage() {
@@ -41,10 +40,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-mesh-animated flex flex-col justify-center items-center p-6 relative">
-      <div className="absolute top-5 right-5">
-        <ThemeToggle compact />
-      </div>
+    <div className="min-h-screen bg-mesh-animated flex flex-col justify-center items-center p-6">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <div className="flex justify-center">

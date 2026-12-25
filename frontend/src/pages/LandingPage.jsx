@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { Logo } from '../components/layout/Logo';
 import { Button } from '../components/ui/Button';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { SmartImage } from '../components/shared/SmartImage';
 import { useAuth } from '../lib/auth';
 
@@ -64,7 +63,6 @@ export function LandingPage() {
           <Link to="/login" className="hover:text-charcoal transition">Sign In</Link>
         </nav>
         <div className="flex items-center gap-3">
-          <ThemeToggle compact />
           {user ? (
             <Link to={dashboardPath}>
               <Button>
