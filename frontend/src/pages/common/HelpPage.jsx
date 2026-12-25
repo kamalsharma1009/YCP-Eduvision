@@ -19,12 +19,12 @@ export function HelpPage() {
 
   return (
     <AppShell>
-      <div className="max-w-3xl space-y-6">
+      <div className="w-full space-y-6">
         <div>
           <h1 className="font-serif text-3xl font-semibold">Help &amp; Platform Guide</h1>
           <p className="text-sm text-muted mt-1">Frequently asked questions across YCP EduVision modules.</p>
         </div>
-        <div className="space-y-4">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {faqs.map((item) => (
             <Card key={item.q}>
               <CardContent className="p-6 space-y-2">

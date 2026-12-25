@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -12,6 +12,8 @@ import {
   LogOut,
   Menu,
   Megaphone,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   ShieldCheck,
@@ -57,10 +59,93 @@ function getNavItems(role) {
   ];
 }
 
-export function AppShell({ children, rightPanel, searchValue, onSearchChange, searchPlaceholder = 'Search courses, exams, listings...' }) {
+const MIN_WIDTH = 190;
+const MAX_WIDTH = 340;
+const COLLAPSED_WIDTH = 78;
+
+export function AppShell({
+  children,
+  rightPanel,
+  searchValue,
+  onSearchChange,
+  searchPlaceholder = 'Search courses, exams, listings...',
+}) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('ycp_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('ycp_sidebar_width'));
+      return saved >= MIN_WIDTH && saved <= MAX_WIDTH ? saved : 252;
+    } catch {
+      return 252;
+    }
+  });
+
+  const [isDragging, setIsDragging] = useState(false);
+  const draggingRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ycp_sidebar_collapsed', String(collapsed));
+    } catch {
+      // ignore
+    }
+  }, [collapsed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ycp_sidebar_width', String(sidebarWidth));
+    } catch {
+      // ignore
+    }
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    const onMouseMove = (e) => {
+      if (!draggingRef.current) return;
+      const x = e.clientX;
+      if (x < 130) {
+        setCollapsed(true);
+      } else {
+        setCollapsed(false);
+        setSidebarWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, x)));
+      }
+    };
+
+    const onMouseUp = () => {
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        setIsDragging(false);
+        document.body.style.userSelect = '';
+        document.body.style.cursor = '';
+      }
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, []);
+
+  const startDragging = (e) => {
+    e.preventDefault();
+    draggingRef.current = true;
+    setIsDragging(true);
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'col-resize';
+  };
 
   const { data: notifData } = useQuery({
     queryKey: ['notifications'],
@@ -79,80 +164,147 @@ export function AppShell({ children, rightPanel, searchValue, onSearchChange, se
 
   return (
     <div className="min-h-screen bg-ivory text-charcoal flex">
-      {/* Slim Desktop Vertical Rail */}
-      <aside className="hidden lg:flex flex-col items-center justify-between w-[80px] shrink-0 bg-stone/90 border-r border-charcoal/[0.06] py-5 sticky top-0 h-screen">
-        <div className="flex flex-col items-center gap-5">
-          <Link to="/" title="YCP EduVision">
-            <Logo compact />
-          </Link>
+      {/* Full / Collapsible / Draggable Desktop Sidebar */}
+      <aside
+        style={{ width: collapsed ? COLLAPSED_WIDTH : sidebarWidth }}
+        className={cn(
+          'hidden lg:flex flex-col justify-between shrink-0 bg-stone/90 border-r border-charcoal/[0.07] py-4 px-3 sticky top-0 h-screen relative select-none',
+          !isDragging && 'transition-[width] duration-200 ease-out'
+        )}
+      >
+        {/* Top Section: Brand + Collapse + Notifications + Nav */}
+        <div className="space-y-4 overflow-y-auto overflow-x-hidden pr-0.5">
+          <div className={cn('flex items-center', collapsed ? 'flex-col gap-2.5' : 'justify-between px-1')}>
+            <Link to="/" title="YCP EduVision" className="shrink-0">
+              <Logo compact={collapsed} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-muted hover:bg-white hover:text-charcoal border border-transparent hover:border-charcoal/10 transition shrink-0"
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+          </div>
 
+          {/* Notifications Link */}
           <Link
             to="/notifications"
             title="Notifications"
-            className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-white border border-charcoal/[0.07] text-charcoal hover:bg-mint/60 transition"
+            className={cn(
+              'relative flex items-center rounded-2xl bg-white border border-charcoal/[0.07] text-charcoal hover:bg-mint/60 transition',
+              collapsed ? 'justify-center h-10 w-10 mx-auto' : 'justify-between px-3.5 py-2.5 text-sm font-medium'
+            )}
           >
-            <Bell className="h-4 w-4" />
+            <span className="flex items-center gap-2.5">
+              <Bell className="h-4 w-4 shrink-0" />
+              {!collapsed && <span>Notifications</span>}
+            </span>
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+              <span
+                className={cn(
+                  'flex items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white',
+                  collapsed ? 'absolute -top-1 -right-1 h-4 min-w-[16px] px-1' : 'h-5 min-w-[20px] px-1.5'
+                )}
+              >
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </Link>
 
-          <nav className="flex flex-col items-center gap-2 pt-2">
+          {/* Main Navigation */}
+          <nav className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  title={item.label}
+                  title={collapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'flex h-11 w-11 items-center justify-center rounded-2xl transition-all duration-150',
+                      'flex items-center rounded-2xl transition-all duration-150 font-medium',
+                      collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5 text-sm',
                       isActive
                         ? 'bg-charcoal text-ivory shadow-soft'
-                        : 'text-muted hover:bg-white hover:text-charcoal'
+                        : 'text-charcoal/80 hover:bg-white hover:text-charcoal'
                     )
                   }
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
                 </NavLink>
               );
             })}
           </nav>
         </div>
 
-        <div className="flex flex-col items-center gap-2.5">
+        {/* Bottom Section: Help, Settings, Logout & User Card */}
+        <div className="space-y-1 pt-3 border-t border-charcoal/[0.07]">
           <Link
             to="/help"
-            title="Help & Guide"
-            className="flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition"
+            title={collapsed ? 'Help & Guide' : undefined}
+            className={cn(
+              'flex items-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition font-medium',
+              collapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2 text-sm'
+            )}
           >
-            <HelpCircle className="h-5 w-5" />
+            <HelpCircle className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Help &amp; Guide</span>}
           </Link>
           <Link
             to="/settings"
-            title="Profile & Settings"
-            className="flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition"
+            title={collapsed ? 'Profile & Settings' : undefined}
+            className={cn(
+              'flex items-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition font-medium',
+              collapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2 text-sm'
+            )}
           >
-            <Settings className="h-5 w-5" />
+            <Settings className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Profile &amp; Settings</span>}
           </Link>
           <button
             onClick={handleLogout}
-            title="Sign Out"
-            className="flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-peach hover:text-charcoal transition"
+            title={collapsed ? 'Sign Out' : undefined}
+            className={cn(
+              'flex items-center rounded-2xl text-muted hover:bg-peach hover:text-charcoal transition font-medium w-full',
+              collapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2 text-sm'
+            )}
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Sign Out</span>}
           </button>
-          <Link to="/settings" title={user?.fullName} className="mt-1">
+
+          <Link
+            to="/settings"
+            title={user?.fullName}
+            className={cn(
+              'flex items-center rounded-2xl bg-white/80 border border-charcoal/[0.06] mt-2 hover:bg-white transition',
+              collapsed ? 'justify-center p-1 mx-auto w-fit' : 'gap-3 p-2.5'
+            )}
+          >
             <img
               src={user?.avatarUrl || `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user?.fullName || 'YCP')}`}
               alt={user?.fullName}
-              className="h-10 w-10 rounded-full object-cover border-2 border-white shadow-soft"
+              className="h-9 w-9 rounded-full object-cover border border-stone shrink-0"
             />
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-charcoal truncate">{user?.fullName}</p>
+                <p className="text-[11px] text-muted truncate">{user?.role}</p>
+              </div>
+            )}
           </Link>
         </div>
+
+        {/* Drag-to-resize Handle */}
+        <div
+          onMouseDown={startDragging}
+          title="Drag to resize sidebar (drag left to collapse)"
+          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-charcoal/15 active:bg-charcoal/25 transition-colors z-20"
+        />
       </aside>
 
       {/* Mobile Drawer */}
@@ -226,7 +378,7 @@ export function AppShell({ children, rightPanel, searchValue, onSearchChange, se
           </div>
         </header>
 
-        <div className="flex-1 flex flex-col xl:flex-row gap-6 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        <div className="flex-1 flex flex-col xl:flex-row gap-6 p-4 sm:p-6 lg:p-8 w-full">
           <main className="flex-1 min-w-0 space-y-6">
             {onSearchChange && (
               <div className="relative max-w-md">

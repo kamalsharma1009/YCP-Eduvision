@@ -76,7 +76,7 @@ export function ListingDetailPage() {
 
   return (
     <AppShell>
-      <div className="max-w-5xl space-y-6">
+      <div className="w-full space-y-6">
         <Link to="/marketplace">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="h-4 w-4" /> Back to Marketplace
