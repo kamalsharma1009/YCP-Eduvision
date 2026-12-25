@@ -1,11 +1,12 @@
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 
 export function Dialog({ open, onClose, title, description, children, maxWidth = 'max-w-lg' }) {
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/40 backdrop-blur-xs p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-50 !mt-0 flex items-center justify-center bg-charcoal/40 backdrop-blur-xs p-4">
       <div
         className={`w-full ${maxWidth} rounded-3xl bg-white border border-charcoal/10 shadow-card p-6 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto`}
       >
@@ -24,7 +25,8 @@ export function Dialog({ open, onClose, title, description, children, maxWidth =
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
