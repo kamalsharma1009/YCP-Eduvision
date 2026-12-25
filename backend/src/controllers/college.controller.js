@@ -3,12 +3,29 @@ import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { sanitizeText } from '../utils/sanitize.js';
 import { logAudit } from '../services/audit.service.js';
+import { notifyMany } from '../services/notification.service.js';
 
 export const createDepartmentSchema = z.object({
   code: z.string().min(2).max(15).toUpperCase(),
   name: z.string().min(2).max(120),
   description: z.string().max(500).optional(),
   headName: z.string().max(100).optional(),
+});
+
+export const createCourseSchema = z.object({
+  code: z.string().min(2).max(20).toUpperCase(),
+  title: z.string().min(3).max(150),
+  description: z.string().max(500).optional(),
+  credits: z.coerce.number().int().min(1).max(30).default(4),
+  departmentId: z.string(),
+  semester: z.coerce.number().int().min(1).max(12).default(1),
+});
+
+export const updateEnrollmentSchema = z.object({
+  progressPct: z.coerce.number().int().min(0).max(100).optional(),
+  completedModules: z.coerce.number().int().min(0).max(50).optional(),
+  attendancePct: z.coerce.number().min(0).max(100).optional(),
+  grade: z.string().max(10).optional().nullable(),
 });
 
 export const createSubjectSchema = z.object({
@@ -176,6 +193,27 @@ export async function getTeacherDashboard(req, res) {
 
   const totalStudents = subjects.reduce((sum, s) => sum + s._count.enrollments, 0);
 
+  // Real review activity over the last 7 days
+  const sevenDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+  const recentReviews = await prisma.teacherReview.findMany({
+    where: {
+      reviewerId: req.user.id,
+      reviewedAt: { gte: sevenDaysAgo },
+    },
+    select: { reviewedAt: true },
+  });
+
+  const dayMap = new Map();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    const label = d.toLocaleDateString('en-US', { weekday: 'short' });
+    dayMap.set(d.toISOString().slice(0, 10), { day: label, count: 0 });
+  }
+  for (const r of recentReviews) {
+    const key = r.reviewedAt.toISOString().slice(0, 10);
+    if (dayMap.has(key)) dayMap.get(key).count += 1;
+  }
+
   res.json({
     stats: {
       assignedSubjects: subjects.length,
@@ -183,6 +221,7 @@ export async function getTeacherDashboard(req, res) {
       pendingReviewsCount: pendingReviews.length,
       upcomingExamsCount: upcomingExams.length,
     },
+    reviewActivity: Array.from(dayMap.values()),
     subjects,
     classes,
     pendingReviews,
@@ -231,6 +270,28 @@ export async function listCourses(req, res) {
     orderBy: { code: 'asc' },
   });
   res.json({ courses });
+}
+
+export async function createCourse(req, res) {
+  const course = await prisma.course.create({
+    data: {
+      code: sanitizeText(req.body.code),
+      title: sanitizeText(req.body.title),
+      description: req.body.description ? sanitizeText(req.body.description) : null,
+      credits: req.body.credits,
+      departmentId: req.body.departmentId,
+      semester: req.body.semester,
+    },
+    include: { department: true },
+  });
+  await logAudit({
+    actorId: req.user.id,
+    action: 'COURSE_CREATED',
+    entityType: 'Course',
+    entityId: course.id,
+    ipAddress: req.ip,
+  });
+  res.status(201).json({ course });
 }
 
 export async function listSubjects(req, res) {
@@ -331,6 +392,63 @@ export async function createClass(req, res) {
   res.status(201).json({ class: created });
 }
 
+export async function deleteClass(req, res) {
+  const { id } = req.params;
+  const existing = await prisma.class.findUnique({ where: { id } });
+  if (!existing) throw new AppError('Class not found', 404);
+  if (req.user.role !== 'ADMIN' && existing.teacherProfileId !== req.user.teacherProfile?.id) {
+    throw new AppError('Forbidden: you can only remove your own classes', 403);
+  }
+  await prisma.class.delete({ where: { id } });
+  res.json({ message: 'Class removed' });
+}
+
+export async function listSubjectEnrollments(req, res) {
+  const { id } = req.params;
+  const subject = await prisma.subject.findUnique({ where: { id } });
+  if (!subject) throw new AppError('Subject not found', 404);
+  if (req.user.role === 'TEACHER' && subject.teacherProfileId !== req.user.teacherProfile?.id) {
+    throw new AppError('Forbidden: not assigned to this subject', 403);
+  }
+
+  const enrollments = await prisma.enrollment.findMany({
+    where: { subjectId: id },
+    include: {
+      studentProfile: {
+        include: {
+          user: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+          department: { select: { code: true } },
+        },
+      },
+    },
+    orderBy: { studentProfile: { rollNumber: 'asc' } },
+  });
+  res.json({ enrollments });
+}
+
+export async function updateEnrollment(req, res) {
+  const { id } = req.params;
+  const existing = await prisma.enrollment.findUnique({
+    where: { id },
+    include: { subject: true },
+  });
+  if (!existing) throw new AppError('Enrollment not found', 404);
+  if (req.user.role === 'TEACHER' && existing.subject.teacherProfileId !== req.user.teacherProfile?.id) {
+    throw new AppError('Forbidden: you can only update enrollments for your assigned subjects', 403);
+  }
+
+  const updated = await prisma.enrollment.update({
+    where: { id },
+    data: {
+      ...(req.body.progressPct !== undefined ? { progressPct: req.body.progressPct } : {}),
+      ...(req.body.completedModules !== undefined ? { completedModules: req.body.completedModules } : {}),
+      ...(req.body.attendancePct !== undefined ? { attendancePct: req.body.attendancePct } : {}),
+      ...(req.body.grade !== undefined ? { grade: req.body.grade ? sanitizeText(req.body.grade) : null } : {}),
+    },
+  });
+  res.json({ enrollment: updated });
+}
+
 export async function getAcademicRecords(req, res) {
   const studentProfile = req.user.studentProfile;
   if (!studentProfile) {
@@ -405,6 +523,24 @@ export async function createAnnouncement(req, res) {
     entityId: announcement.id,
     ipAddress: req.ip,
   });
+
+  const targetUsers = await prisma.user.findMany({
+    where: {
+      status: 'ACTIVE',
+      id: { not: req.user.id },
+      ...(req.body.targetRole ? { role: req.body.targetRole } : {}),
+    },
+    select: { id: true },
+  });
+  await notifyMany(
+    targetUsers.map((u) => u.id),
+    {
+      title: `New Announcement: ${announcement.title}`,
+      message: announcement.content.slice(0, 140),
+      type: 'INFO',
+      link: '/announcements',
+    }
+  );
 
   res.status(201).json({ announcement });
 }

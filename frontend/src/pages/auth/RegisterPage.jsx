@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { Logo } from '../../components/layout/Logo';
 import { Input, Select } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { useToast } from '../../components/ui/Toast';
 
 export function RegisterPage() {
@@ -19,6 +21,7 @@ export function RegisterPage() {
     rollNumber: '',
     semester: 1,
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -38,7 +41,10 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-ivory flex flex-col justify-center items-center p-6">
+    <div className="min-h-screen bg-mesh-animated flex flex-col justify-center items-center p-6 relative">
+      <div className="absolute top-5 right-5">
+        <ThemeToggle compact />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <div className="flex justify-center">
@@ -72,15 +78,26 @@ export function RegisterPage() {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
           />
 
-          <Input
-            label="Password (min 8 characters)"
-            type="password"
-            required
-            minLength={8}
-            placeholder="••••••••"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-          />
+          <div className="relative">
+            <Input
+              label="Password (min 8 characters)"
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={8}
+              placeholder="••••••••"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="pr-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-[30px] text-muted hover:text-charcoal"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
 
           <Select
             label="Role"

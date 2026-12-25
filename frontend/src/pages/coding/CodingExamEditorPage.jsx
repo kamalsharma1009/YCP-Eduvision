@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Textarea } from '../../components/ui/Input';
 import { ConfirmDialog } from '../../components/ui/Dialog';
+import { useTheme } from '../../lib/theme';
 import { useToast } from '../../components/ui/Toast';
 
 const STARTER_TEMPLATES = {
@@ -28,6 +29,7 @@ const MONACO_LANG = {
 
 export function CodingExamEditorPage() {
   const { id } = useParams();
+  const { resolvedTheme } = useTheme();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -233,7 +235,7 @@ export function CodingExamEditorPage() {
                   language={MONACO_LANG[language] || 'python'}
                   value={code}
                   onChange={(val) => setCode(val || '')}
-                  theme="vs-light"
+                  theme={resolvedTheme === 'dark' ? 'vs-dark' : 'vs-light'}
                   options={{
                     minimap: { enabled: false },
                     fontSize: 13,

@@ -11,20 +11,14 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 
-const WEEKLY_REVIEWS = [
-  { day: 'Mon', count: 8 },
-  { day: 'Tue', count: 14 },
-  { day: 'Wed', count: 11 },
-  { day: 'Thu', count: 19 },
-  { day: 'Fri', count: 12 },
-];
-
 export function TeacherDashboard() {
   const { user } = useAuth();
   const { data, isLoading } = useQuery({
     queryKey: ['teacher-dashboard'],
     queryFn: () => api.get('/college/dashboard/teacher'),
   });
+
+  const reviewActivity = data?.reviewActivity || [];
 
   const rightPanel = (
     <>
@@ -53,7 +47,7 @@ export function TeacherDashboard() {
         <p className="text-xs text-muted mb-2">Weekly Evaluations Reviewed</p>
         <div className="h-36">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={WEEKLY_REVIEWS}>
+            <BarChart data={reviewActivity}>
               <XAxis dataKey="day" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip />
               <Bar dataKey="count" fill="#B8DCCB" radius={[8, 8, 8, 8]} />

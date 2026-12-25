@@ -23,6 +23,7 @@ import { useAuth } from '../../lib/auth';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { Logo } from './Logo';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 function getNavItems(role) {
   if (role === 'TEACHER') {
@@ -124,6 +125,7 @@ export function AppShell({ children, rightPanel, searchValue, onSearchChange, se
         </div>
 
         <div className="flex flex-col items-center gap-2.5">
+          <ThemeToggle compact />
           <Link
             to="/help"
             title="Help & Guide"
@@ -219,6 +221,7 @@ export function AppShell({ children, rightPanel, searchValue, onSearchChange, se
             <Logo />
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle compact />
             <Link to="/notifications" className="relative p-2 rounded-xl bg-white border border-charcoal/10">
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500" />}

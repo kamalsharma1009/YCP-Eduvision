@@ -1,18 +1,20 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        ivory: '#F8F8F3',
-        stone: '#F1EFE8',
-        mint: '#DDF3E9',
-        sage: '#B8DCCB',
-        lavender: '#E8E1FA',
-        peach: '#F8E4DD',
-        butter: '#FCE9C8',
-        charcoal: '#242424',
-        muted: '#6B6B64',
+        ivory: 'rgb(var(--bg-ivory) / <alpha-value>)',
+        stone: 'rgb(var(--bg-stone) / <alpha-value>)',
+        surface: 'rgb(var(--bg-surface) / <alpha-value>)',
+        mint: 'rgb(var(--accent-mint) / <alpha-value>)',
+        sage: 'rgb(var(--accent-sage) / <alpha-value>)',
+        lavender: 'rgb(var(--accent-lavender) / <alpha-value>)',
+        peach: 'rgb(var(--accent-peach) / <alpha-value>)',
+        butter: 'rgb(var(--accent-butter) / <alpha-value>)',
+        charcoal: 'rgb(var(--text-charcoal) / <alpha-value>)',
+        muted: 'rgb(var(--text-muted) / <alpha-value>)',
       },
       fontFamily: {
         serif: ['"Fraunces"', 'Georgia', 'serif'],
@@ -24,8 +26,8 @@ export default {
         '3xl': '1.5rem',
       },
       boxShadow: {
-        soft: '0 2px 14px rgba(36, 36, 36, 0.04)',
-        card: '0 6px 24px rgba(36, 36, 36, 0.05)',
+        soft: '0 2px 14px rgba(0, 0, 0, 0.05)',
+        card: '0 8px 28px rgba(0, 0, 0, 0.07)',
       },
     },
   },

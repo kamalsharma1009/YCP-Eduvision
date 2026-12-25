@@ -131,7 +131,7 @@ export async function submitHandwrittenAnswer(req, res) {
   const question = await prisma.question.findFirst({
     where: { id: questionId, assessmentId },
     include: {
-      assessment: true,
+      assessment: { include: { teacherProfile: { select: { userId: true } } } },
       referenceAnswer: true,
       rubrics: true,
     },
@@ -234,6 +234,16 @@ export async function submitHandwrittenAnswer(req, res) {
       teacherReview: true,
     },
   });
+
+  if (question.assessment?.teacherProfile?.userId) {
+    await createNotification({
+      userId: question.assessment.teacherProfile.userId,
+      title: 'New Answer Sheet Pending Review',
+      message: `${req.user.fullName} submitted "${question.assessment.title}" (Q${question.questionNumber}).`,
+      type: 'INFO',
+      link: '/teacher/reviews',
+    });
+  }
 
   res.status(201).json({ submission: updated });
 }

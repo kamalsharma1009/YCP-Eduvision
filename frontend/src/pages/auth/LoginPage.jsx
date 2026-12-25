@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { Logo } from '../../components/layout/Logo';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { useToast } from '../../components/ui/Toast';
 
 export function LoginPage() {
@@ -12,6 +14,7 @@ export function LoginPage() {
   const { toast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -38,7 +41,10 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-ivory flex flex-col justify-center items-center p-6">
+    <div className="min-h-screen bg-mesh-animated flex flex-col justify-center items-center p-6 relative">
+      <div className="absolute top-5 right-5">
+        <ThemeToggle compact />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <div className="flex justify-center">
@@ -64,14 +70,25 @@ export function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
 
-          <Input
-            label="Password"
-            type="password"
-            required
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <div className="relative">
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pr-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-[30px] text-muted hover:text-charcoal"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
 
           <div className="flex justify-end">
             <Link to="/forgot-password" className="text-xs font-medium text-muted hover:text-charcoal">

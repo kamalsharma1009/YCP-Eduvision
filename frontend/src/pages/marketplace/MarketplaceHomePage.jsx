@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input, Select, Textarea } from '../../components/ui/Input';
 import { EmptyState } from '../../components/shared/EmptyState';
+import { SmartImage } from '../../components/shared/SmartImage';
 import { useToast } from '../../components/ui/Toast';
 import { formatCurrency } from '../../lib/utils';
 
@@ -22,6 +23,7 @@ export function MarketplaceHomePage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('newest');
+  const [maxPrice, setMaxPrice] = useState('');
   const [openCreate, setOpenCreate] = useState(false);
 
   const [form, setForm] = useState({
@@ -41,10 +43,10 @@ export function MarketplaceHomePage() {
   });
 
   const { data: listData, isLoading } = useQuery({
-    queryKey: ['marketplace-listings', search, category, sort],
+    queryKey: ['marketplace-listings', search, category, sort, maxPrice],
     queryFn: () =>
       api.get(
-        `/marketplace/listings?search=${encodeURIComponent(search)}&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}`
+        `/marketplace/listings?search=${encodeURIComponent(search)}&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}&maxPrice=${encodeURIComponent(maxPrice)}`
       ),
   });
 
@@ -136,15 +138,25 @@ export function MarketplaceHomePage() {
             ))}
           </div>
 
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="h-9 rounded-xl border border-charcoal/15 bg-white px-3 text-xs font-medium"
-          >
-            <option value="newest">Newest First</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-          </select>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={0}
+              placeholder="Max ₹"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              className="w-24 h-9 rounded-xl border border-charcoal/15 bg-white px-3 text-xs"
+            />
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="h-9 rounded-xl border border-charcoal/15 bg-white px-3 text-xs font-medium"
+            >
+              <option value="newest">Newest First</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+          </div>
         </div>
 
         {/* Listings Grid */}
@@ -158,7 +170,7 @@ export function MarketplaceHomePage() {
               <Card key={item.id} className="overflow-hidden flex flex-col justify-between">
                 <div>
                   <div className="relative h-44 bg-stone">
-                    <img
+                    <SmartImage
                       src={
                         item.imageUrls?.[0] ||
                         'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&q=80'

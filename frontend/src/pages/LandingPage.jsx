@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { Logo } from '../components/layout/Logo';
 import { Button } from '../components/ui/Button';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { SmartImage } from '../components/shared/SmartImage';
 import { useAuth } from '../lib/auth';
 
 const modules = [
@@ -57,10 +59,12 @@ export function LandingPage() {
         <Logo />
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted">
           <a href="#modules" className="hover:text-charcoal transition">Modules</a>
+          <a href="#how-it-works" className="hover:text-charcoal transition">How It Works</a>
           <a href="#benefits" className="hover:text-charcoal transition">Why YCP EduVision</a>
           <Link to="/login" className="hover:text-charcoal transition">Sign In</Link>
         </nav>
         <div className="flex items-center gap-3">
+          <ThemeToggle compact />
           {user ? (
             <Link to={dashboardPath}>
               <Button>
@@ -80,8 +84,9 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-6 pt-10 pb-20 grid lg:grid-cols-12 gap-10 items-center">
+      {/* Hero Section with Animated Gradient Mesh */}
+      <section className="bg-mesh-animated border-y border-charcoal/[0.06]">
+        <div className="max-w-7xl mx-auto px-6 pt-14 pb-20 grid lg:grid-cols-12 gap-10 items-center">
         <div className="lg:col-span-7 space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full bg-mint px-4 py-1.5 text-xs font-semibold text-charcoal border border-sage">
             <Sparkles className="h-3.5 w-3.5" />
@@ -143,7 +148,35 @@ export function LandingPage() {
                 68% Done
               </span>
             </div>
+            <SmartImage
+              src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80"
+              alt="Students collaborating on campus"
+              className="w-full h-36 object-cover rounded-2xl border border-charcoal/10"
+            />
           </div>
+        </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section id="how-it-works" className="max-w-7xl mx-auto px-6 pt-16 pb-6">
+        <div className="max-w-2xl mb-8">
+          <h2 className="font-serif text-3xl sm:text-4xl font-semibold">How YCP EduVision Works</h2>
+          <p className="text-muted mt-2">Designed for daily academic clarity across Students, Teachers, and Administrators.</p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { step: '01', title: 'Organize Academics', desc: 'Departments, subjects, timetables, and notices stay synced.' },
+            { step: '02', title: 'Scan & Evaluate', desc: 'Students upload handwritten sheets; OCR + Groq suggest rubric marks.' },
+            { step: '03', title: 'Code in Isolation', desc: 'Timed Monaco IDE exams run C, C++, Java & Python safely.' },
+            { step: '04', title: 'Exchange on Campus', desc: 'Peers buy & sell textbooks and calculators with admin moderation.' },
+          ].map((item) => (
+            <div key={item.step} className="rounded-3xl bg-stone/70 border border-charcoal/[0.07] p-5 space-y-2">
+              <span className="font-mono text-xs font-semibold text-muted">{item.step}</span>
+              <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
+              <p className="text-xs text-muted leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
         </div>
       </section>
 

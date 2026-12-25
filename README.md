@@ -1,16 +1,20 @@
 # YCP EduVision
 
-YCP EduVision is a production-quality, integrated educational SaaS platform unifying four academic modules:
-1. **College Management** (departments, courses, subjects, classes, enrollments, academic records, announcements)
-2. **AI Handwritten Answer Evaluation** (JPG/PNG/PDF upload, FastAPI OCR extraction, LLM rubric comparison, mandatory teacher approval & publishing)
-3. **Online Coding Examination** (Monaco Editor IDE, C/C++/Java/Python, Judge0 isolated execution, hidden test cases, timed exams & autosave)
-4. **Student Marketplace** (campus-only peer exchange for books, calculators & notes, wishlist, reporting & admin moderation)
+YCP EduVision is a full-stack, multi-role EdTech SaaS platform unifying four integrated academic modules:
+1. **College Management System** — Departments, courses, subjects, class schedules, student rosters, attendance/progress tracking, academic records, and announcements.
+2. **AI-Powered Handwritten Answer Evaluation** — JPG/PNG/PDF answer sheet upload, OCR extraction, Groq/OpenAI-compatible rubric evaluation, and mandatory teacher review & grade publishing.
+3. **Online Coding Examination Platform** — Monaco Editor IDE supporting C, C++, Java, and Python via OnlineCompiler.io, with sample & hidden test cases, custom stdin, timers, and autosave.
+4. **Student Marketplace** — Campus peer-to-peer exchange for textbooks, calculators, and study notes with image uploads, price/category filters, wishlist, reporting, and admin moderation.
+
+---
 
 ## Architecture
 
-- **Frontend (`/frontend`)**: React 18, Vite, Tailwind CSS, Lucide Icons, React Router, TanStack Query, Recharts, Monaco Editor
-- **Backend (`/backend`)**: Node.js, Express.js, Prisma ORM, PostgreSQL, JWT + Refresh Token Rotation, Zod validation, Helmet, Rate Limiting
-- **AI Service (`/ai-service`)**: Python FastAPI, configurable OCR (`tesseract` or `demo`), configurable LLM (`openai`-compatible or `demo`)
+- **`frontend/`**: React 18, Vite, Tailwind CSS (Light / Dark / System theme system), Lucide Icons, React Router (lazy-loaded heavy routes), TanStack Query, Recharts, Monaco Editor.
+- **`backend/`**: Node.js, Express.js, Prisma ORM, PostgreSQL, JWT + Rotating Refresh Tokens, Zod validation, Helmet, CORS, Rate Limiting, Multer.
+- **`ai-service/`**: Python FastAPI, configurable OCR (`tesseract` or `demo`), configurable LLM (`groq`, `openai`, `openai-compatible`, or `demo`).
+
+---
 
 ## Local Development Setup
 
@@ -19,7 +23,7 @@ YCP EduVision is a production-quality, integrated educational SaaS platform unif
 docker compose up -d
 ```
 
-### 2. Configure & Start Backend
+### 2. Backend Setup (`backend/`)
 ```bash
 cd backend
 cp .env.example .env
@@ -30,7 +34,7 @@ npm run prisma:seed
 npm run dev
 ```
 
-### 3. Configure & Start Python AI Service
+### 3. AI Service Setup (`ai-service/`)
 ```bash
 cd ai-service
 cp .env.example .env
@@ -38,27 +42,58 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-### 4. Configure & Start Frontend
+### 4. Frontend Setup (`frontend/`)
 ```bash
 cd frontend
 cp .env.example .env
 npm install
 npm run dev
 ```
-
 Open `http://localhost:5173`.
 
-## Local Development Demo Credentials
-*(Created by `npm run prisma:seed` for local development only)*
+---
 
+## External API Configuration
+
+### OnlineCompiler.io (`backend/.env`)
+```env
+CODE_EXECUTION_PROVIDER=onlinecompiler
+ONLINECOMPILER_API_KEY=your_onlinecompiler_api_key
+ONLINECOMPILER_API_URL=https://api.onlinecompiler.io/api/run-code-sync/
+CODING_DEMO_MODE=false
+```
+Supported compilers: `C` (`gcc-15`), `CPP` (`g++-15`), `JAVA` (`openjdk-25`), `PYTHON` (`python-3.14`).
+
+### Groq LLM (`ai-service/.env` & `backend/.env`)
+In `ai-service/.env`:
+```env
+LLM_PROVIDER=groq
+LLM_API_KEY=your_groq_api_key
+LLM_MODEL=openai/gpt-oss-120b
+LLM_BASE_URL=https://api.groq.com/openai/v1
+```
+And in `backend/.env`, set `AI_DEMO_MODE=false`.
+
+### Windows Tesseract OCR Setup (`ai-service/.env`)
+1. Install Tesseract OCR for Windows (e.g. UB Mannheim installer) to `C:\Program Files\Tesseract-OCR\tesseract.exe`.
+2. In `ai-service/.env`, set:
+   ```env
+   OCR_PROVIDER=tesseract
+   TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
+   ```
+   *(Leave `OCR_PROVIDER=demo` if Tesseract is not installed locally.)*
+
+---
+
+## Local Development Demo Credentials
+*(Seeded by `npm run prisma:seed` for local development only)*
 - **Student**: `student@ycpeduvision.edu` / `Password@123`
 - **Teacher**: `teacher@ycpeduvision.edu` / `Password@123`
 - **Admin**: `admin@ycpeduvision.edu` / `Password@123`
 
-## Demo Mode Notice
-When external credentials (`JUDGE0_API_KEY`, `LLM_API_KEY`, or `Tesseract`) are not configured, `AI_DEMO_MODE=true` and `CODING_DEMO_MODE=true` provide clearly labelled demo responses (`Demo Mode` badges in UI and `isDemoMode: true` in API responses). Set both to `false` in production when connecting live providers.
+---
 
-## Deployment
-- **Frontend (Vercel)**: Import `/frontend`, build command `npm run build`, output `dist`, set `VITE_API_URL` to your Render backend URL. `vercel.json` handles SPA routing.
-- **Backend (Render)**: Use `backend/render.yaml` with `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, `AI_SERVICE_URL`, and `JUDGE0_API_KEY`.
-- **AI Service (Render / Railway)**: Deploy `/ai-service` with `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+## Troubleshooting & Known Limitations
+- **Env changes not taking effect**: Restart the Node.js or Uvicorn process after modifying `.env`.
+- **Marketplace Payments**: Payments and physical handovers are intentionally off-platform in v1 and arranged directly between students on campus.
+- **PDF OCR**: `pytesseract` handles JPG/PNG directly; PDF OCR requires `poppler`/`pdf2image` or a cloud OCR provider.

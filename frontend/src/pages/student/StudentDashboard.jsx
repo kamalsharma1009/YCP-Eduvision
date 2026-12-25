@@ -23,11 +23,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent } from '../../components/ui/Card';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 
-const ACTIVITY_DATA = [
-  { name: 'Algorithms', value: 42, color: '#B8DCCB' },
-  { name: 'Systems', value: 28, color: '#E8E1FA' },
-  { name: 'AI & ML', value: 30, color: '#F8E4DD' },
-];
+const CHART_PALETTE = ['#B8DCCB', '#E8E1FA', '#F8E4DD', '#FCE9C8'];
 
 export function StudentDashboard() {
   const { user } = useAuth();
@@ -37,6 +33,12 @@ export function StudentDashboard() {
     queryKey: ['student-dashboard'],
     queryFn: () => api.get('/college/dashboard/student'),
   });
+
+  const activityData = (data?.enrollments || []).map((enr, idx) => ({
+    name: enr.subject.code,
+    value: Math.max(enr.progressPct, 5),
+    color: CHART_PALETTE[idx % CHART_PALETTE.length],
+  }));
 
   const categories = ['All', ...new Set((data?.enrollments || []).map((e) => e.subject.category))];
 
@@ -97,13 +99,13 @@ export function StudentDashboard() {
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={ACTIVITY_DATA}
+                data={activityData.length > 0 ? activityData : [{ name: 'No Data', value: 100, color: '#E5E5DF' }]}
                 innerRadius={48}
                 outerRadius={70}
                 paddingAngle={4}
                 dataKey="value"
               >
-                {ACTIVITY_DATA.map((entry) => (
+                {(activityData.length > 0 ? activityData : [{ name: 'No Data', color: '#E5E5DF' }]).map((entry) => (
                   <Cell key={entry.name} fill={entry.color} stroke="none" />
                 ))}
               </Pie>

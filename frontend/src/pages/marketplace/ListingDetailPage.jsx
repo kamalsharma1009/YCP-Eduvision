@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Flag, Heart, MapPin, MessageCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit3, Flag, Heart, MapPin, MessageCircle, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { useAuth } from '../../lib/auth';
 import { api } from '../../lib/api';
@@ -9,7 +9,8 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Dialog, ConfirmDialog } from '../../components/ui/Dialog';
-import { Input, Textarea } from '../../components/ui/Input';
+import { Input, Select, Textarea } from '../../components/ui/Input';
+import { SmartImage } from '../../components/shared/SmartImage';
 import { useToast } from '../../components/ui/Toast';
 import { formatCurrency } from '../../lib/utils';
 
@@ -21,8 +22,10 @@ export function ListingDetailPage() {
   const queryClient = useQueryClient();
 
   const [reportOpen, setReportOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [reportForm, setReportForm] = useState({ reason: '', details: '' });
+  const [editForm, setEditForm] = useState({ title: '', price: '', status: 'ACTIVE', description: '' });
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['listing', id],
@@ -52,6 +55,22 @@ export function ListingDetailPage() {
     },
   });
 
+  const editMutation = useMutation({
+    mutationFn: () =>
+      api.patch(`/marketplace/listings/${id}`, {
+        title: editForm.title,
+        price: Number(editForm.price),
+        status: editForm.status,
+        description: editForm.description,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['listing', id] });
+      setEditOpen(false);
+      toast({ title: 'Listing updated', type: 'success' });
+    },
+    onError: (err) => toast({ title: 'Update failed', message: err.message, type: 'error' }),
+  });
+
   const listing = data?.listing;
   const isOwner = listing && (listing.sellerId === user?.id || user?.role === 'ADMIN');
 
@@ -71,7 +90,7 @@ export function ListingDetailPage() {
         ) : (
           <div className="grid md:grid-cols-12 gap-6">
             <div className="md:col-span-6">
-              <img
+              <SmartImage
                 src={listing.imageUrls?.[0] || 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&q=80'}
                 alt={listing.title}
                 className="w-full h-80 sm:h-96 object-cover rounded-3xl border border-charcoal/10 bg-stone"
@@ -122,9 +141,25 @@ export function ListingDetailPage() {
                 )}
 
                 {isOwner && (
-                  <Button variant="danger" onClick={() => setDeleteOpen(true)}>
-                    <Trash2 className="h-4 w-4" /> Remove Listing
-                  </Button>
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setEditForm({
+                          title: listing.title,
+                          price: listing.price,
+                          status: listing.status,
+                          description: listing.description,
+                        });
+                        setEditOpen(true);
+                      }}
+                    >
+                      <Edit3 className="h-4 w-4" /> Edit Listing
+                    </Button>
+                    <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+                      <Trash2 className="h-4 w-4" /> Remove Listing
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
@@ -155,6 +190,31 @@ export function ListingDetailPage() {
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setReportOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={reportMutation.isPending}>Submit Report</Button>
+            </div>
+          </form>
+        </Dialog>
+
+        <Dialog open={editOpen} onClose={() => setEditOpen(false)} title="Edit Listing">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              editMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <Input label="Title" required value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Price (INR)" type="number" min={0} required value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} />
+              <Select label="Status" value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>
+                <option value="ACTIVE">Active</option>
+                <option value="RESERVED">Reserved</option>
+                <option value="SOLD">Sold</option>
+              </Select>
+            </div>
+            <Textarea label="Description" rows={3} required value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} />
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setEditOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={editMutation.isPending}>Save Changes</Button>
             </div>
           </form>
         </Dialog>

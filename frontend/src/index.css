@@ -3,14 +3,83 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --bg-ivory: 248 248 243;
+    --bg-stone: 241 239 232;
+    --bg-surface: 255 255 255;
+    --text-charcoal: 36 36 36;
+    --text-muted: 107 107 100;
+    --accent-mint: 221 243 233;
+    --accent-sage: 184 220 203;
+    --accent-lavender: 232 225 250;
+    --accent-peach: 248 228 221;
+    --accent-butter: 252 233 200;
+  }
+
+  .dark {
+    --bg-ivory: 17 19 18;
+    --bg-stone: 26 29 27;
+    --bg-surface: 34 38 35;
+    --text-charcoal: 242 243 239;
+    --text-muted: 158 164 159;
+    --accent-mint: 33 66 53;
+    --accent-sage: 46 92 73;
+    --accent-lavender: 55 46 82;
+    --accent-peach: 77 48 42;
+    --accent-butter: 78 61 32;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
-    background-color: #f8f8f3;
-    color: #242424;
+    background-color: rgb(var(--bg-ivory));
+    color: rgb(var(--text-charcoal));
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   h1, h2, .font-editorial {
     font-family: 'Fraunces', Georgia, serif;
+  }
+
+  /* Ensure white utility surfaces adapt seamlessly in dark mode */
+  .dark .bg-white {
+    background-color: rgb(var(--bg-surface));
+  }
+  .dark .bg-white\/90 {
+    background-color: rgb(var(--bg-surface) / 0.92);
+  }
+  .dark .bg-white\/70 {
+    background-color: rgb(var(--bg-surface) / 0.72);
+  }
+}
+
+@keyframes meshDrift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.bg-mesh-animated {
+  background: radial-gradient(circle at 15% 20%, rgb(var(--accent-mint) / 0.75), transparent 45%),
+    radial-gradient(circle at 85% 25%, rgb(var(--accent-lavender) / 0.75), transparent 45%),
+    radial-gradient(circle at 50% 85%, rgb(var(--accent-peach) / 0.65), transparent 50%),
+    rgb(var(--bg-ivory));
+  background-size: 160% 160%;
+  animation: meshDrift 18s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-mesh-animated {
+    animation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 
@@ -25,6 +94,6 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(36, 36, 36, 0.14);
+  background: rgb(var(--text-charcoal) / 0.16);
   border-radius: 9999px;
 }

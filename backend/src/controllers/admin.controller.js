@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { logAudit } from '../services/audit.service.js';
+import { createNotification } from '../services/notification.service.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
 export const updateUserSchema = z.object({
@@ -149,7 +150,10 @@ export async function resolveMarketplaceReport(req, res) {
   const { id } = req.params;
   const { status, removeListing, adminNotes } = req.body;
 
-  const report = await prisma.marketplaceReport.findUnique({ where: { id } });
+  const report = await prisma.marketplaceReport.findUnique({
+    where: { id },
+    include: { listing: { select: { sellerId: true, title: true } } },
+  });
   if (!report) throw new AppError('Report not found', 404);
 
   const updated = await prisma.marketplaceReport.update({
@@ -165,6 +169,16 @@ export async function resolveMarketplaceReport(req, res) {
       where: { id: report.listingId },
       data: { status: 'REMOVED' },
     });
+
+    if (report.listing?.sellerId) {
+      await createNotification({
+        userId: report.listing.sellerId,
+        title: 'Marketplace Listing Removed',
+        message: `Your listing "${report.listing.title}" was removed following moderation review.`,
+        type: 'WARNING',
+        link: '/marketplace',
+      });
+    }
   }
 
   await logAudit({

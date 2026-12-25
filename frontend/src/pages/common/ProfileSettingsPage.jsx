@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { useToast } from '../../components/ui/Toast';
 
 export function ProfileSettingsPage() {
@@ -68,6 +69,14 @@ export function ProfileSettingsPage() {
                 {saving ? 'Saving...' : 'Save Changes'}
               </Button>
             </form>
+
+            <div className="mt-6 pt-5 border-t border-charcoal/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">Appearance</p>
+                <p className="text-xs text-muted">Choose Light, Dark, or match your system preference.</p>
+              </div>
+              <ThemeToggle />
+            </div>
           </CardContent>
         </Card>
       </div>

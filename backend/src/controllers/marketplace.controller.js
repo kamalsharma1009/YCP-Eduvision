@@ -34,8 +34,12 @@ export async function listCategories(_req, res) {
 }
 
 export async function listListings(req, res) {
-  const { search = '', category = '', condition = '', sort = 'newest', sellerId = '', page = 1, limit = 16 } = req.query;
+  const { search = '', category = '', condition = '', minPrice = '', maxPrice = '', sort = 'newest', sellerId = '', page = 1, limit = 16 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
+
+  const priceFilter = {};
+  if (minPrice !== '' && !Number.isNaN(Number(minPrice))) priceFilter.gte = Number(minPrice);
+  if (maxPrice !== '' && !Number.isNaN(Number(maxPrice))) priceFilter.lte = Number(maxPrice);
 
   const where = {
     status: { not: 'REMOVED' },
@@ -49,6 +53,7 @@ export async function listListings(req, res) {
       : {}),
     ...(category && category !== 'all' ? { category: { slug: category } } : {}),
     ...(condition && condition !== 'ALL' ? { condition } : {}),
+    ...(Object.keys(priceFilter).length > 0 ? { price: priceFilter } : {}),
     ...(sellerId ? { sellerId } : {}),
   };
 
