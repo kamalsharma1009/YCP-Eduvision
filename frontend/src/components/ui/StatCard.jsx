@@ -2,8 +2,8 @@ import { cn } from '../../lib/utils';
 
 const TONE_CLASSES = {
   mint: 'bg-[#A8E8D0]/35 border-[#A8E8D0]/60',
-  purple: 'bg-[#BCA7FF]/28 border-[#BCA7FF]/55',
-  coral: 'bg-[#FFB6A8]/32 border-[#FFB6A8]/55',
+  purple: 'bg-[#BCA7FF]/30 border-[#BCA7FF]/55',
+  coral: 'bg-[#FFB6A8]/30 border-[#FFB6A8]/55',
   sky: 'bg-[#A8DFFF]/35 border-[#A8DFFF]/60',
   yellow: 'bg-[#F6D77A]/35 border-[#F6D77A]/60',
   lime: 'bg-[#D8FF50]/45 border-[#D8FF50]/80',

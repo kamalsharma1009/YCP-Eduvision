@@ -200,12 +200,12 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-charcoal flex">
+    <div className="min-h-screen bg-[#EAE8F4] text-charcoal flex">
       {/* Dark #171717 Collapsible & Draggable Desktop Sidebar */}
       <aside
         style={{ width: collapsed ? COLLAPSED_WIDTH : sidebarWidth }}
         className={cn(
-          'hidden lg:flex flex-col justify-between shrink-0 bg-darknav text-white py-5 px-3.5 sticky top-0 h-screen select-none',
+          'hidden lg:flex flex-col justify-between shrink-0 bg-[#171717] text-white py-5 px-3.5 sticky top-0 h-screen select-none',
           !isDragging && 'transition-[width] duration-200 ease-out'
         )}
       >
@@ -229,7 +229,7 @@ export function AppShell({
           {!collapsed && (
             <div className="px-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/80">
-                <span className="h-1.5 w-1.5 rounded-full bg-limeaccent" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D8FF50]" />
                 {user?.role === 'TEACHER' ? 'Faculty Workspace' : user?.role === 'ADMIN' ? 'Admin Console' : 'Student Workspace'}
               </span>
             </div>
@@ -250,7 +250,7 @@ export function AppShell({
                       'flex items-center rounded-2xl transition-all duration-150 font-medium',
                       collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5 text-sm',
                       isActive
-                        ? 'bg-limeaccent text-darknav font-semibold shadow-soft'
+                        ? 'bg-[#D8FF50] text-[#171717] font-semibold shadow-soft'
                         : 'text-white/75 hover:bg-white/10 hover:text-white'
                     )
                   }
@@ -325,7 +325,7 @@ export function AppShell({
         <div
           onMouseDown={startDragging}
           title="Drag to resize sidebar"
-          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-limeaccent/40 active:bg-limeaccent/70 transition-colors z-20"
+          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-[#D8FF50]/40 active:bg-[#D8FF50]/70 transition-colors z-20"
         />
       </aside>
 
@@ -333,7 +333,7 @@ export function AppShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 w-72 bg-darknav text-white h-full p-5 flex flex-col justify-between shadow-card">
+          <div className="relative z-10 w-72 bg-[#171717] text-white h-full p-5 flex flex-col justify-between shadow-card">
             <div>
               <div className="flex items-center justify-between mb-6">
                 <Logo dark />
@@ -353,7 +353,7 @@ export function AppShell({
                       className={({ isActive }) =>
                         cn(
                           'flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition',
-                          isActive ? 'bg-limeaccent text-darknav font-semibold' : 'text-white/80 hover:bg-white/10'
+                          isActive ? 'bg-[#D8FF50] text-[#171717] font-semibold' : 'text-white/80 hover:bg-white/10'
                         )
                       }
                     >
@@ -386,15 +386,15 @@ export function AppShell({
       {/* Main Content Area on Lavender-Grey #EAE8F4 Canvas */}
       <div className="flex-1 flex flex-col min-w-0 p-2 sm:p-4 lg:p-5">
         {/* Mobile Top Bar */}
-        <header className="lg:hidden flex items-center justify-between px-4 py-3 mb-2 rounded-2xl bg-white border border-borderlight shadow-soft sticky top-2 z-30">
+        <header className="lg:hidden flex items-center justify-between px-4 py-3 mb-2 rounded-2xl bg-white border border-[#EAEAEA] shadow-soft sticky top-2 z-30">
           <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="p-2 rounded-xl bg-canvas text-charcoal">
+            <button onClick={() => setMobileOpen(true)} className="p-2 rounded-xl bg-[#EAE8F4] text-charcoal">
               <Menu className="h-5 w-5" />
             </button>
             <Logo />
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/notifications" className="relative p-2 rounded-xl bg-canvas">
+            <Link to="/notifications" className="relative p-2 rounded-xl bg-[#EAE8F4]">
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500" />}
             </Link>
@@ -402,9 +402,9 @@ export function AppShell({
         </header>
 
         {/* Large White Rounded Workspace */}
-        <div className="flex-1 rounded-3xl lg:rounded-[28px] bg-white border border-borderlight shadow-card flex flex-col overflow-hidden">
+        <div className="flex-1 rounded-3xl lg:rounded-[28px] bg-white border border-[#EAEAEA] shadow-card flex flex-col overflow-hidden">
           {/* Desktop Top Workspace Bar */}
-          <div className="hidden lg:flex items-center justify-between gap-4 px-7 py-4 border-b border-borderlight bg-white">
+          <div className="hidden lg:flex items-center justify-between gap-4 px-7 py-4 border-b border-[#EAEAEA] bg-white">
             <div className="flex items-center gap-2 text-xs text-muted">
               <span className="font-semibold text-charcoal">YCP EduVision</span>
               <ChevronRight className="h-3.5 w-3.5" />
@@ -420,7 +420,7 @@ export function AppShell({
                     value={searchValue}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full h-9 rounded-2xl border border-borderlight bg-canvas/50 pl-10 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-darknav/10"
+                    className="w-full h-9 rounded-2xl border border-[#EAEAEA] bg-[#EAE8F4]/50 pl-10 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-[#171717]/10"
                   />
                 </div>
               )}
@@ -430,11 +430,11 @@ export function AppShell({
               <Link
                 to="/notifications"
                 title="Notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-borderlight bg-white hover:bg-canvas/60 transition"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAEA] bg-white hover:bg-[#EAE8F4]/60 transition"
               >
                 <Bell className="h-4 w-4 text-charcoal" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-darknav px-1 text-[10px] font-bold text-limeaccent">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#171717] px-1 text-[10px] font-bold text-[#D8FF50]">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -442,7 +442,7 @@ export function AppShell({
 
               <Link
                 to="/settings"
-                className="flex items-center gap-2 rounded-2xl border border-borderlight bg-canvas/40 px-2.5 py-1 hover:bg-canvas/80 transition"
+                className="flex items-center gap-2 rounded-2xl border border-[#EAEAEA] bg-[#EAE8F4]/40 px-2.5 py-1 hover:bg-[#EAE8F4]/80 transition"
               >
                 <img
                   src={user?.avatarUrl || `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user?.fullName || 'U')}`}
@@ -464,7 +464,7 @@ export function AppShell({
                   value={searchValue}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="w-full h-10 rounded-2xl border border-borderlight bg-canvas/50 pl-10 pr-4 text-sm focus:outline-none"
+                  className="w-full h-10 rounded-2xl border border-[#EAEAEA] bg-[#EAE8F4]/50 pl-10 pr-4 text-sm focus:outline-none"
                 />
               </div>
             </div>
@@ -476,7 +476,7 @@ export function AppShell({
 
             {rightPanel && (
               <aside className="w-full xl:w-[320px] shrink-0">
-                <div className="rounded-3xl bg-canvas/60 border border-borderlight p-5 space-y-5 xl:sticky xl:top-6">
+                <div className="rounded-3xl bg-[#EAE8F4]/60 border border-[#EAEAEA] p-5 space-y-5 xl:sticky xl:top-6">
                   {rightPanel}
                 </div>
               </aside>

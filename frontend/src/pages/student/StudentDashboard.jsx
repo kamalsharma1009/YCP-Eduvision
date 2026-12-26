@@ -205,7 +205,7 @@ export function StudentDashboard() {
             </Button>
           </Link>
           <Link to="/coding">
-            <Button size="md" className="rounded-full bg-darknav text-limeaccent hover:bg-darknav/90">
+            <Button size="md" className="rounded-full bg-[#171717] text-[#D8FF50] hover:bg-[#171717]/90">
               <Code2 className="h-4 w-4" /> Coding Lab
             </Button>
           </Link>
@@ -252,8 +252,8 @@ export function StudentDashboard() {
             onClick={() => setSelectedCategory(cat)}
             className={`shrink-0 rounded-2xl px-4 py-1.5 text-xs font-semibold transition border ${
               selectedCategory === cat
-                ? 'bg-darknav text-limeaccent border-darknav'
-                : 'bg-white text-charcoal border-borderlight hover:bg-canvas/60'
+                ? 'bg-[#171717] text-[#D8FF50] border-[#171717]'
+                : 'bg-white text-charcoal border-[#EAEAEA] hover:bg-[#EAE8F4]/60'
             }`}
           >
             {cat === 'All' ? 'All Subjects' : cat}
@@ -300,8 +300,8 @@ export function StudentDashboard() {
                       <span className="text-muted">Progress</span>
                       <span className="font-bold tabular-nums">{enr.progressPct}%</span>
                     </div>
-                    <div className="h-2 w-full rounded-full bg-canvas overflow-hidden">
-                      <div className="h-full bg-darknav rounded-full transition-all duration-500" style={{ width: `${enr.progressPct}%` }} />
+                    <div className="h-2 w-full rounded-full bg-[#EAE8F4] overflow-hidden">
+                      <div className="h-full bg-[#171717] rounded-full transition-all duration-500" style={{ width: `${enr.progressPct}%` }} />
                     </div>
                   </div>
                   <Link to="/student/classes">

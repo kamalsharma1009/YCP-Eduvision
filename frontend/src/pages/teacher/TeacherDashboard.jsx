@@ -95,7 +95,7 @@ export function TeacherDashboard() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/teacher/assignments/new">
-            <Button size="sm" className="bg-darknav text-limeaccent hover:bg-darknav/90">
+            <Button size="sm" className="bg-[#171717] text-[#D8FF50] hover:bg-[#171717]/90">
               <Plus className="h-4 w-4" /> Create Assignment
             </Button>
           </Link>
