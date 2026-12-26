@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
   BookOpen,
+  ChevronRight,
   Code2,
   FileCheck2,
   GraduationCap,
@@ -34,7 +35,7 @@ function getNavItems(role) {
       { to: '/teacher/assignments', label: 'Assignments', icon: GraduationCap },
       { to: '/teacher/assignments/new', label: 'Create Assignment', icon: FileCheck2 },
       { to: '/teacher/assignments/review', label: 'Submission Review', icon: FileCheck2 },
-      { to: '/teacher/coding-exams', label: 'Coding Exams', icon: Code2 },
+      { to: '/teacher/coding-exams', label: 'Coding Lab', icon: Code2 },
       { to: '/announcements', label: 'Announcements', icon: Megaphone },
       { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
     ];
@@ -54,14 +55,46 @@ function getNavItems(role) {
     { to: '/student/classes', label: 'Classes & Subjects', icon: BookOpen },
     { to: '/student/records', label: 'Academic Records', icon: GraduationCap },
     { to: '/assignments', label: 'Assignments', icon: FileCheck2 },
-    { to: '/coding', label: 'Coding Exams', icon: Code2 },
+    { to: '/coding', label: 'Coding Lab', icon: Code2 },
     { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
     { to: '/announcements', label: 'Announcements', icon: Megaphone },
   ];
 }
 
-const MIN_WIDTH = 190;
-const MAX_WIDTH = 340;
+function getBreadcrumbLabel(pathname) {
+  const map = {
+    '/student/dashboard': 'Student Dashboard',
+    '/student/classes': 'Classes & Subjects',
+    '/student/records': 'Academic Records',
+    '/assignments': 'Assignments',
+    '/coding': 'Coding Lab',
+    '/marketplace': 'Student Marketplace',
+    '/marketplace/wishlist': 'Saved Wishlist',
+    '/announcements': 'Announcements',
+    '/teacher/dashboard': 'Faculty Dashboard',
+    '/teacher/classes': 'Classes & Subjects',
+    '/teacher/assignments': 'Assignment Management',
+    '/teacher/assignments/new': 'Create Assignment',
+    '/teacher/assignments/review': 'Evaluation Workspace',
+    '/teacher/coding-exams': 'Coding Lab Management',
+    '/admin/dashboard': 'Admin Overview',
+    '/admin/users': 'User Management',
+    '/admin/academics': 'Academic Structure',
+    '/admin/moderation': 'Marketplace Moderation',
+    '/admin/audit-logs': 'Audit Logs',
+    '/notifications': 'Notifications',
+    '/settings': 'Profile & Settings',
+    '/help': 'Help & Guide',
+  };
+  if (map[pathname]) return map[pathname];
+  if (pathname.startsWith('/assignments/')) return 'Assignment Details';
+  if (pathname.startsWith('/coding/')) return 'Coding Workspace';
+  if (pathname.startsWith('/marketplace/')) return 'Listing Details';
+  return 'Workspace';
+}
+
+const MIN_WIDTH = 200;
+const MAX_WIDTH = 330;
 const COLLAPSED_WIDTH = 78;
 
 export function AppShell({
@@ -69,10 +102,12 @@ export function AppShell({
   rightPanel,
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'Search courses, exams, listings...',
+  searchPlaceholder = 'Search courses, assignments, listings...',
+  topActions,
 }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [collapsed, setCollapsed] = useState(() => {
@@ -86,9 +121,9 @@ export function AppShell({
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try {
       const saved = Number(localStorage.getItem('ycp_sidebar_width'));
-      return saved >= MIN_WIDTH && saved <= MAX_WIDTH ? saved : 264;
+      return saved >= MIN_WIDTH && saved <= MAX_WIDTH ? saved : 256;
     } catch {
-      return 264;
+      return 256;
     }
   });
 
@@ -157,6 +192,7 @@ export function AppShell({
 
   const unreadCount = notifData?.unreadCount || 0;
   const navItems = getNavItems(user?.role);
+  const pageTitle = getBreadcrumbLabel(location.pathname);
 
   const handleLogout = async () => {
     await logout();
@@ -164,58 +200,42 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen bg-ivory text-charcoal flex">
-      {/* Full / Collapsible / Draggable Desktop Sidebar */}
+    <div className="min-h-screen bg-canvas text-charcoal flex">
+      {/* Dark #171717 Collapsible & Draggable Desktop Sidebar */}
       <aside
         style={{ width: collapsed ? COLLAPSED_WIDTH : sidebarWidth }}
         className={cn(
-          'hidden lg:flex flex-col justify-between shrink-0 bg-stone/90 border-r border-charcoal/[0.07] py-4 px-3 sticky top-0 h-screen select-none',
+          'hidden lg:flex flex-col justify-between shrink-0 bg-darknav text-white py-5 px-3.5 sticky top-0 h-screen select-none',
           !isDragging && 'transition-[width] duration-200 ease-out'
         )}
       >
-        {/* Top Section: Brand + Collapse + Notifications + Nav */}
-        <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto overflow-x-hidden pr-0.5">
-          <div className={cn('flex items-center', collapsed ? 'flex-col gap-2.5' : 'justify-between px-1')}>
+        <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-y-auto overflow-x-hidden pr-0.5">
+          {/* Brand + Collapse Button */}
+          <div className={cn('flex items-center', collapsed ? 'flex-col gap-3' : 'justify-between px-1')}>
             <Link to="/" title="YCP EduVision" className="shrink-0">
-              <Logo compact={collapsed} />
+              <Logo compact={collapsed} dark />
             </Link>
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-muted hover:bg-white hover:text-charcoal border border-transparent hover:border-charcoal/10 transition shrink-0"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white transition shrink-0"
             >
               {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </button>
           </div>
 
-          {/* Notifications Link */}
-          <Link
-            to="/notifications"
-            title="Notifications"
-            className={cn(
-              'relative flex items-center rounded-2xl bg-white border border-charcoal/[0.07] text-charcoal hover:bg-mint/60 transition',
-              collapsed ? 'justify-center h-10 w-10 mx-auto' : 'justify-between px-3.5 py-2.5 text-sm font-medium'
-            )}
-          >
-            <span className="flex items-center gap-2.5">
-              <Bell className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Notifications</span>}
-            </span>
-            {unreadCount > 0 && (
-              <span
-                className={cn(
-                  'flex items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white',
-                  collapsed ? 'absolute -top-1 -right-1 h-4 min-w-[16px] px-1' : 'h-5 min-w-[20px] px-1.5'
-                )}
-              >
-                {unreadCount > 9 ? '9+' : unreadCount}
+          {!collapsed && (
+            <div className="px-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/80">
+                <span className="h-1.5 w-1.5 rounded-full bg-limeaccent" />
+                {user?.role === 'TEACHER' ? 'Faculty Workspace' : user?.role === 'ADMIN' ? 'Admin Console' : 'Student Workspace'}
               </span>
-            )}
-          </Link>
+            </div>
+          )}
 
-          {/* Main Navigation */}
+          {/* Navigation */}
           <nav className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -230,8 +250,8 @@ export function AppShell({
                       'flex items-center rounded-2xl transition-all duration-150 font-medium',
                       collapsed ? 'justify-center h-11 w-11 mx-auto' : 'gap-3 px-3.5 py-2.5 text-sm',
                       isActive
-                        ? 'bg-charcoal text-ivory shadow-soft'
-                        : 'text-charcoal/80 hover:bg-white hover:text-charcoal'
+                        ? 'bg-limeaccent text-darknav font-semibold shadow-soft'
+                        : 'text-white/75 hover:bg-white/10 hover:text-white'
                     )
                   }
                 >
@@ -243,13 +263,13 @@ export function AppShell({
           </nav>
         </div>
 
-        {/* Bottom Section: Help, Settings, Logout & User Card */}
-        <div className="space-y-1 pt-3 border-t border-charcoal/[0.07]">
+        {/* Bottom Controls */}
+        <div className="space-y-1 pt-3 border-t border-white/10">
           <Link
             to="/help"
             title={collapsed ? 'Help & Guide' : undefined}
             className={cn(
-              'flex items-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition font-medium',
+              'flex items-center rounded-2xl text-white/70 hover:bg-white/10 hover:text-white transition font-medium',
               collapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2 text-sm'
             )}
           >
@@ -260,7 +280,7 @@ export function AppShell({
             to="/settings"
             title={collapsed ? 'Profile & Settings' : undefined}
             className={cn(
-              'flex items-center rounded-2xl text-muted hover:bg-white hover:text-charcoal transition font-medium whitespace-nowrap',
+              'flex items-center rounded-2xl text-white/70 hover:bg-white/10 hover:text-white transition font-medium whitespace-nowrap',
               collapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2 text-sm'
             )}
           >
@@ -271,7 +291,7 @@ export function AppShell({
             onClick={handleLogout}
             title={collapsed ? 'Sign Out' : undefined}
             className={cn(
-              'flex items-center rounded-2xl text-muted hover:bg-peach hover:text-charcoal transition font-medium w-full',
+              'flex items-center rounded-2xl text-white/70 hover:bg-red-500/20 hover:text-red-300 transition font-medium w-full',
               collapsed ? 'justify-center h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2 text-sm'
             )}
           >
@@ -283,19 +303,19 @@ export function AppShell({
             to="/settings"
             title={user?.fullName}
             className={cn(
-              'flex items-center rounded-2xl bg-white/80 border border-charcoal/[0.06] mt-2 hover:bg-white transition',
+              'flex items-center rounded-2xl bg-white/[0.07] border border-white/10 mt-2 hover:bg-white/15 transition',
               collapsed ? 'justify-center p-1 mx-auto w-fit' : 'gap-3 p-2.5'
             )}
           >
             <img
               src={user?.avatarUrl || `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user?.fullName || 'YCP')}`}
               alt={user?.fullName}
-              className="h-9 w-9 rounded-full object-cover border border-stone shrink-0"
+              className="h-9 w-9 rounded-full object-cover border border-white/20 shrink-0"
             />
             {!collapsed && (
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-charcoal truncate">{user?.fullName}</p>
-                <p className="text-[11px] text-muted truncate">{user?.role}</p>
+                <p className="text-xs font-semibold text-white truncate">{user?.fullName}</p>
+                <p className="text-[11px] text-white/60 truncate">{user?.role}</p>
               </div>
             )}
           </Link>
@@ -304,20 +324,20 @@ export function AppShell({
         {/* Drag-to-resize Handle */}
         <div
           onMouseDown={startDragging}
-          title="Drag to resize sidebar (drag left to collapse)"
-          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-charcoal/15 active:bg-charcoal/25 transition-colors z-20"
+          title="Drag to resize sidebar"
+          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-limeaccent/40 active:bg-limeaccent/70 transition-colors z-20"
         />
       </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-charcoal/40" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 w-72 bg-ivory h-full p-5 flex flex-col justify-between shadow-card">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <div className="relative z-10 w-72 bg-darknav text-white h-full p-5 flex flex-col justify-between shadow-card">
             <div>
               <div className="flex items-center justify-between mb-6">
-                <Logo />
-                <button onClick={() => setMobileOpen(false)} className="p-2 rounded-xl hover:bg-stone">
+                <Logo dark />
+                <button onClick={() => setMobileOpen(false)} className="p-2 rounded-xl text-white/70 hover:bg-white/10">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -333,7 +353,7 @@ export function AppShell({
                       className={({ isActive }) =>
                         cn(
                           'flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition',
-                          isActive ? 'bg-charcoal text-ivory' : 'text-charcoal/80 hover:bg-stone'
+                          isActive ? 'bg-limeaccent text-darknav font-semibold' : 'text-white/80 hover:bg-white/10'
                         )
                       }
                     >
@@ -344,17 +364,17 @@ export function AppShell({
                 })}
               </nav>
             </div>
-            <div className="border-t border-charcoal/10 pt-4 space-y-2">
+            <div className="border-t border-white/10 pt-4 space-y-2">
               <Link
                 to="/settings"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-3 rounded-2xl px-3.5 py-2 text-sm text-charcoal hover:bg-stone"
+                className="flex items-center gap-3 rounded-2xl px-3.5 py-2 text-sm text-white/80 hover:bg-white/10"
               >
                 <Settings className="h-4 w-4" /> Profile &amp; Settings
               </Link>
               <button
                 onClick={handleLogout}
-                className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-sm text-red-600 hover:bg-peach/60"
+                className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-sm text-red-300 hover:bg-red-500/20"
               >
                 <LogOut className="h-4 w-4" /> Sign Out
               </button>
@@ -363,48 +383,105 @@ export function AppShell({
         </div>
       )}
 
-      {/* Main Content + Right Contextual Panel */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content Area on Lavender-Grey #EAE8F4 Canvas */}
+      <div className="flex-1 flex flex-col min-w-0 p-2 sm:p-4 lg:p-5">
         {/* Mobile Top Bar */}
-        <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-stone/70 border-b border-charcoal/[0.06] sticky top-0 z-30 backdrop-blur-md">
+        <header className="lg:hidden flex items-center justify-between px-4 py-3 mb-2 rounded-2xl bg-white border border-borderlight shadow-soft sticky top-2 z-30">
           <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="p-2 rounded-xl bg-white border border-charcoal/10">
+            <button onClick={() => setMobileOpen(true)} className="p-2 rounded-xl bg-canvas text-charcoal">
               <Menu className="h-5 w-5" />
             </button>
             <Logo />
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/notifications" className="relative p-2 rounded-xl bg-white border border-charcoal/10">
+            <Link to="/notifications" className="relative p-2 rounded-xl bg-canvas">
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500" />}
             </Link>
           </div>
         </header>
 
-        <div className="flex-1 flex flex-col xl:flex-row gap-6 p-4 sm:p-6 lg:p-8 w-full">
-          <main className="flex-1 min-w-0 space-y-6">
-            {onSearchChange && (
-              <div className="relative max-w-md">
+        {/* Large White Rounded Workspace */}
+        <div className="flex-1 rounded-3xl lg:rounded-[28px] bg-white border border-borderlight shadow-card flex flex-col overflow-hidden">
+          {/* Desktop Top Workspace Bar */}
+          <div className="hidden lg:flex items-center justify-between gap-4 px-7 py-4 border-b border-borderlight bg-white">
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="font-semibold text-charcoal">YCP EduVision</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span className="font-medium text-charcoal/80">{pageTitle}</span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {onSearchChange && (
+                <div className="relative w-72">
+                  <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="search"
+                    value={searchValue}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder={searchPlaceholder}
+                    className="w-full h-9 rounded-2xl border border-borderlight bg-canvas/50 pl-10 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-darknav/10"
+                  />
+                </div>
+              )}
+
+              {topActions}
+
+              <Link
+                to="/notifications"
+                title="Notifications"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-borderlight bg-white hover:bg-canvas/60 transition"
+              >
+                <Bell className="h-4 w-4 text-charcoal" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-darknav px-1 text-[10px] font-bold text-limeaccent">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Link>
+
+              <Link
+                to="/settings"
+                className="flex items-center gap-2 rounded-2xl border border-borderlight bg-canvas/40 px-2.5 py-1 hover:bg-canvas/80 transition"
+              >
+                <img
+                  src={user?.avatarUrl || `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(user?.fullName || 'U')}`}
+                  alt={user?.fullName}
+                  className="h-7 w-7 rounded-full object-cover"
+                />
+                <span className="text-xs font-semibold text-charcoal max-w-[120px] truncate">{user?.fullName}</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Mobile Search Bar */}
+          {onSearchChange && (
+            <div className="lg:hidden px-4 pt-4">
+              <div className="relative">
                 <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={searchValue}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="w-full h-10 rounded-2xl border border-charcoal/10 bg-white pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-charcoal/10"
+                  className="w-full h-10 rounded-2xl border border-borderlight bg-canvas/50 pl-10 pr-4 text-sm focus:outline-none"
                 />
               </div>
-            )}
-            {children}
-          </main>
-
-          {rightPanel && (
-            <aside className="w-full xl:w-[330px] shrink-0">
-              <div className="rounded-3xl bg-stone/80 border border-charcoal/[0.06] p-5 space-y-5 xl:sticky xl:top-6">
-                {rightPanel}
-              </div>
-            </aside>
+            </div>
           )}
+
+          {/* Workspace Body + Optional Contextual Right Panel */}
+          <div className="flex-1 flex flex-col xl:flex-row gap-6 p-4 sm:p-6 lg:p-7">
+            <main className="flex-1 min-w-0 space-y-6">{children}</main>
+
+            {rightPanel && (
+              <aside className="w-full xl:w-[320px] shrink-0">
+                <div className="rounded-3xl bg-canvas/60 border border-borderlight p-5 space-y-5 xl:sticky xl:top-6">
+                  {rightPanel}
+                </div>
+              </aside>
+            )}
+          </div>
         </div>
       </div>
     </div>

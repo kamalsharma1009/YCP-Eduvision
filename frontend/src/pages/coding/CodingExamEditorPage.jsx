@@ -224,16 +224,25 @@ export function CodingExamEditorPage() {
             </CardContent>
           </Card>
 
-          {/* Monaco Editor & Output */}
+          {/* Dark Monaco Editor & Output */}
           <div className="lg:col-span-7 space-y-4">
-            <Card className="overflow-hidden">
-              <div className="h-[380px] border-b border-charcoal/10">
+            <Card className="overflow-hidden bg-[#171717] border-[#2C2C2E] text-white">
+              <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between text-xs">
+                <span className="font-mono text-white/80 flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#D8FF50]" />
+                  {language} Workspace
+                </span>
+                <span className="rounded-full bg-[#BCA7FF]/20 text-[#BCA7FF] px-2.5 py-0.5 font-mono text-[11px]">
+                  Isolated Sandbox
+                </span>
+              </div>
+              <div className="h-[380px] border-b border-white/10">
                 <Editor
                   height="100%"
                   language={MONACO_LANG[language] || 'python'}
                   value={code}
                   onChange={(val) => setCode(val || '')}
-                  theme="vs-light"
+                  theme="vs-dark"
                   options={{
                     minimap: { enabled: false },
                     fontSize: 13,
@@ -242,15 +251,26 @@ export function CodingExamEditorPage() {
                   }}
                 />
               </div>
-              <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3 bg-stone/40">
-                <p className="text-xs text-muted">
+              <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3 bg-[#1E1E20]">
+                <p className="text-xs text-white/60">
                   Time Limit: {question?.timeLimitSec}s • Memory: {Math.round((question?.memoryLimitKb || 262144) / 1024)} MB
                 </p>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => runMutation.mutate()} disabled={runMutation.isPending}>
-                    <Play className="h-4 w-4" /> {runMutation.isPending ? 'Running...' : 'Run Custom Input'}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => runMutation.mutate()}
+                    disabled={runMutation.isPending}
+                    className="bg-white/10 border-white/15 text-white hover:bg-white/20"
+                  >
+                    <Play className="h-4 w-4 text-[#BCA7FF]" /> {runMutation.isPending ? 'Running...' : 'Run Custom Input'}
                   </Button>
-                  <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={submitMutation.isPending}>
+                  <Button
+                    size="sm"
+                    onClick={() => setConfirmOpen(true)}
+                    disabled={submitMutation.isPending}
+                    className="bg-[#D8FF50] text-[#171717] hover:bg-[#D8FF50]/90 font-semibold"
+                  >
                     <Send className="h-4 w-4" /> Submit Solution
                   </Button>
                 </div>

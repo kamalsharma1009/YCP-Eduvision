@@ -9,15 +9,15 @@
 
   :root {
     --bg-ivory: 248 248 243;
-    --bg-stone: 241 239 232;
+    --bg-stone: 244 243 249;
     --bg-surface: 255 255 255;
-    --text-charcoal: 36 36 36;
-    --text-muted: 107 107 100;
-    --accent-mint: 221 243 233;
-    --accent-sage: 184 220 203;
-    --accent-lavender: 232 225 250;
-    --accent-peach: 248 228 221;
-    --accent-butter: 252 233 200;
+    --text-charcoal: 23 23 23;
+    --text-muted: 119 119 119;
+    --accent-mint: 168 232 208;
+    --accent-sage: 148 214 189;
+    --accent-lavender: 188 167 255;
+    --accent-peach: 255 182 168;
+    --accent-butter: 246 215 122;
   }
 
   body {
