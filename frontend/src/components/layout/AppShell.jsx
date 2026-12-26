@@ -223,6 +223,7 @@ export function AppShell({
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  end
                   title={collapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
@@ -327,6 +328,7 @@ export function AppShell({
                     <NavLink
                       key={item.to}
                       to={item.to}
+                      end
                       onClick={() => setMobileOpen(false)}
                       className={({ isActive }) =>
                         cn(
